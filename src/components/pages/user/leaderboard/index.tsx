@@ -30,7 +30,7 @@ function UserLeaderboardComponent() {
     <div className="container mt">
       <PageHeading
         actions={
-          <Stack direction="row" alignItems="center" gap={4}>
+          <Stack direction="row" flexWrap="wrap" alignItems="center" gap={3}>
             <NativeSelectRoot>
               <NativeSelectField
                 minW="8rem"

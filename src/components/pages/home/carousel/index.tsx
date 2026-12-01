@@ -37,7 +37,12 @@ export default function CarouselNew({ featured, mini, slidesPerView = 1 }) {
       bg={mini ? "white" : "gray.300"}
       {...(mini && { mt: 8, mb: 8 })}
     >
-      <Box gridColumn={{ md: mini ? "1/4" : "1/3" }} position="relative">
+      <Box
+        gridColumn={{ md: mini ? "1/4" : "1/3" }}
+        position="relative"
+        minW={0}
+        overflow="hidden"
+      >
         {mini &&
           (!isBig || featured.length > slidesPerView || (isMedium && featured.length > 2)) && (
             <IconButton

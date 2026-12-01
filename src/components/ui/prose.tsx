@@ -8,6 +8,12 @@ export const Prose = chakra("div", {
     fontFamily: "body",
     lineHeight: "1.7em",
     maxWidth: "100%",
+    overflowWrap: "anywhere",
+    wordBreak: "break-word",
+    "& img": {
+      maxWidth: "100%",
+      height: "auto"
+    },
     "& p": {
       marginTop: "1em",
       marginBottom: "1em",
@@ -182,7 +188,10 @@ export const Prose = chakra("div", {
       marginTop: "0"
     },
     "& table": {
+      display: "block",
+      overflowX: "auto",
       width: "100%",
+      maxWidth: "100%",
       tableLayout: "auto",
       textAlign: "start",
       lineHeight: "1.5em",

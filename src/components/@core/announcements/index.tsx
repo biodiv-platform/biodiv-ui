@@ -85,23 +85,25 @@ export default function Announcement() {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <Flex justify="space-between" align="center" gap={2}>
-        <Box width="40px">
-          {filteredAnnouncements.length > 1 && currentIndex !== 0 && (
-            <Button
-              aria-label="Previous announcement"
-              size="sm"
-              color={currentAnnouncement.color}
-              onClick={prevAnnouncement}
-              bgColor={currentAnnouncement.bgColor}
-              _hover={{ bg: "rgba(255,255,255,0.2)" }}
-            >
-              <LuChevronLeft />
-            </Button>
-          )}
-        </Box>
+      <Flex justify="space-between" align="center" gap={2} minW={0}>
+        {filteredAnnouncements.length > 1 && (
+          <Box width="40px" flexShrink={0}>
+            {currentIndex !== 0 && (
+              <Button
+                aria-label="Previous announcement"
+                size="sm"
+                color={currentAnnouncement.color}
+                onClick={prevAnnouncement}
+                bgColor={currentAnnouncement.bgColor}
+                _hover={{ bg: "rgba(255,255,255,0.2)" }}
+              >
+                <LuChevronLeft />
+              </Button>
+            )}
+          </Box>
+        )}
 
-        <Flex align="center" flex="1" gap={3}>
+        <Flex align="center" flex="1" gap={3} minW={0}>
           <Box flexShrink={0}>
             <LuBell color={currentAnnouncement.color} size={18} />
           </Box>
@@ -109,6 +111,8 @@ export default function Announcement() {
             fontSize="sm"
             fontWeight="medium"
             color={currentAnnouncement.color}
+            minW={0}
+            overflowWrap="anywhere"
             dangerouslySetInnerHTML={{
               __html: getInjectableHTML(
                 currentAnnouncement.translations[languageId] ||
@@ -118,9 +122,9 @@ export default function Announcement() {
           />
         </Flex>
 
-        <Box width="40px">
-          {filteredAnnouncements.length > 1 &&
-            currentIndex !== filteredAnnouncements.length - 1 && (
+        {filteredAnnouncements.length > 1 && (
+          <Box width="40px" flexShrink={0}>
+            {currentIndex !== filteredAnnouncements.length - 1 && (
               <Button
                 aria-label="Next announcement"
                 size="sm"
@@ -132,10 +136,12 @@ export default function Announcement() {
                 <LuChevronRight />
               </Button>
             )}
-        </Box>
+          </Box>
+        )}
 
         <CloseButton
           size="sm"
+          flexShrink={0}
           onClick={handleCloseCurrent}
           color={currentAnnouncement.color}
           _hover={{ bg: "rgba(255,255,255,0.2)" }}

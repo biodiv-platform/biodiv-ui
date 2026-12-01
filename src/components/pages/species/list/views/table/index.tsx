@@ -2,7 +2,7 @@ import { BasicTable } from "@components/@core/table";
 import Loading from "@components/pages/common/loading";
 import { Role } from "@interfaces/custom";
 import { hasAccess } from "@utils/auth";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
 
 import useSpeciesList from "../../use-species-list";
@@ -18,9 +18,18 @@ export default function TableView() {
     nextPage
   } = useSpeciesList();
   const [canEdit, setCanEdit] = useState(false);
+
+  const groupOptions = useMemo(
+    () =>
+      speciesGroups
+        ?.filter((g) => g.name !== undefined && g.id !== undefined)
+        .map((g) => ({ label: g.name as string, value: g.id as number })),
+    [speciesGroups]
+  );
+
   const [fieldData, setFieldData] = useState<any[]>(speciesData?.l);
   const [tableMeta, setTableMeta] = useState(
-    speciesTableMetaData(speciesData?.l, speciesGroups, canEdit)
+    speciesTableMetaData(speciesData?.l, groupOptions, canEdit)
   );
 
   useEffect(() => {
@@ -29,8 +38,8 @@ export default function TableView() {
 
   useEffect(() => {
     setFieldData(speciesData?.l);
-    setTableMeta(speciesTableMetaData(speciesData?.l, speciesGroups, canEdit));
-  }, [selectAll, speciesData.l.length]);
+    setTableMeta(speciesTableMetaData(speciesData?.l, groupOptions, canEdit));
+  }, [selectAll, speciesData.l.length, groupOptions, canEdit]);
 
   return (
     <InfiniteScroll
