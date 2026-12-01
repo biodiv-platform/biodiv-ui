@@ -83,7 +83,7 @@ export default function CarouselObservation({
                       position="relative"
                     >
                       <AspectRatio ratio={16 / 9} maxH="72vh" w="full">
-                        <Slide resource={item.resource} alt={alt} />
+                        <Slide resource={item.resource} alt={alt} priority={index === 0} />
                       </AspectRatio>
                     </Flex>
                   </Carousel.Item>

@@ -39,8 +39,13 @@ export const NativeSelectField = React.forwardRef<HTMLSelectElement, NativeSelec
       [itemsProp]
     );
 
+    const ariaLabel =
+      props["aria-label"] ||
+      props.placeholder ||
+      (props.name ? `${props.name} selector` : "Select option");
+
     return (
-      <Select.Field ref={ref} {...rest}>
+      <Select.Field ref={ref} aria-label={ariaLabel} {...rest}>
         {children}
         {items?.map((item) => (
           <option key={item.value} value={item.value} disabled={item.disabled}>

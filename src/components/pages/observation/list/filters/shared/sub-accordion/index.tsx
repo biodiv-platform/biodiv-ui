@@ -4,6 +4,7 @@ export default function SubAccordion({ children }) {
   return (
     <AccordionRoot
       multiple={true}
+      lazyMount
       borderRadius="lg"
       borderX="1px solid"
       borderColor="gray.200"

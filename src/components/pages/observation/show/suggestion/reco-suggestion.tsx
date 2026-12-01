@@ -125,7 +125,7 @@ export default function RecoSuggestion({
                     >
                       <Avatar.Root ids={{ root: `obs-${observationId}-user-${u.id}-i-${index}` }}>
                         <Avatar.Fallback name={u.name} />
-                        <Avatar.Image src={getUserImage(u.profilePic, u.name)} />
+                        <Avatar.Image src={getUserImage(u.profilePic, u.name)} alt={u.name || "User avatar"} />
                       </Avatar.Root>
                     </Tooltip>
                   ))}

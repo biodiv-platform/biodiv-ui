@@ -35,9 +35,15 @@ const axRenewToken = async (refreshToken: string) => {
 export const getBearerToken = async (ctx?) => {
   try {
     const user = getParsedUser(ctx);
+    if (!user?.accessToken && !user?.refreshToken) {
+      return false;
+    }
     const isExpired = isTokenExpired(user.exp);
+    if (isExpired && !user.refreshToken) {
+      return false;
+    }
     const finalToken = isExpired ? await axRenewToken(user.refreshToken) : user.accessToken;
-    return `Bearer ${finalToken}`;
+    return finalToken ? `Bearer ${finalToken}` : false;
   } catch (e) {
     return false;
   }

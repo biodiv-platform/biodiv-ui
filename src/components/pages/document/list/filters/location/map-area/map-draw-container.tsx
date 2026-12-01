@@ -1,6 +1,7 @@
 import { Box } from "@chakra-ui/react";
 import useDocumentFilter from "@components/pages/document/common/use-document-filter";
-import { convertFeatureToPolygonString, getMapCenter, stringToFeature } from "@utils/location";
+import { getMapCenter, stringToFeature } from "@utils/location";
+import { convertFeatureToPolygonString } from "@utils/location-polygon";
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
 

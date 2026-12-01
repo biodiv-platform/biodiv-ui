@@ -45,9 +45,11 @@ export default function AuthWall() {
           <DialogHeader>Auth Wall</DialogHeader>
           <DialogCloseTrigger />
           <DialogBody>
-            <Suspense fallback={<Spinner />}>
-              <SignInForm onSuccess={handleOnSuccess} redirect={false} />
-            </Suspense>
+            {open && (
+              <Suspense fallback={<Spinner />}>
+                <SignInForm onSuccess={handleOnSuccess} redirect={false} />
+              </Suspense>
+            )}
           </DialogBody>
         </DialogContent>
       </DialogBackdrop>

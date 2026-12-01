@@ -36,7 +36,7 @@ export default function OccurrenceSection({
         <Box color="green.600" fontSize="xl" aria-hidden="true">
           {icon}
         </Box>
-        <Text as="h3" flex={1} fontSize="lg" fontWeight="bold">
+        <Text as="h2" flex={1} fontSize="lg" fontWeight="bold">
           {title}
         </Text>
         <IconButton

@@ -25,11 +25,16 @@ export async function getServerSideProps(ctx) {
 
   return {
     props: {
-      homeInfo: {
-        ...homeInfo,
-        gallerySlider: homeInfo.gallerySlider?.sort((a, b) => a.displayOrder - b.displayOrder),
-        miniGallery: homeInfo?.miniGallery
-      }
+      homeInfo: homeInfo
+        ? {
+            ...homeInfo,
+            gallerySlider: homeInfo?.gallerySlider?.sort((a, b) => a.displayOrder - b.displayOrder) || [],
+            miniGallery: homeInfo?.miniGallery || []
+          }
+        : {
+            gallerySlider: [],
+            miniGallery: []
+          }
     }
   };
 }

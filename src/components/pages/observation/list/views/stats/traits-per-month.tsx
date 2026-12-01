@@ -3,11 +3,13 @@ import BoxHeading from "@components/@core/layout/box-heading";
 import DownloadIcon from "@icons/download";
 import { axAddDownloadLog } from "@services/user.service";
 import { waitForAuth } from "@utils/auth";
+import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 
-import LineGraph from "./line-graph";
 import useTraitsDistributionData from "./use-traits-distribution-data";
+
+const LineGraph = dynamic(() => import("./line-graph"), { ssr: false });
 
 interface TraitsPerMonthProps {
   filter: any;
@@ -61,7 +63,12 @@ const TraitsPerMonth = forwardRef(({ filter }: TraitsPerMonthProps, ref) => {
     <Box ref={containerRef} className="white-box" mb={4}>
       <BoxHeading styles={{ display: "flex", justifyContent: "space-between" }}>
         📊 {t("observation:list.chart.traitsDistribution")}{" "}
-        <Button onClick={handleDownload} variant="ghost" colorPalette="blue">
+        <Button
+          onClick={handleDownload}
+          variant="ghost"
+          colorPalette="blue"
+          aria-label="Download traits distribution chart"
+        >
           <DownloadIcon />
         </Button>
       </BoxHeading>

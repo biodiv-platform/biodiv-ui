@@ -9,7 +9,8 @@ import {
   IconButton,
   Image,
   Text,
-  useBreakpointValue
+  useBreakpointValue,
+  VisuallyHidden
 } from "@chakra-ui/react";
 import { LuArrowDown, LuArrowRight, LuArrowUp } from "react-icons/lu";
 
@@ -46,22 +47,104 @@ export default function VerticalCarousel({ featured, slidesPerView }: VerticalCa
         slidesPerPage={visibleSlides}
       >
         {/* Slides */}
-        <Carousel.ItemGroup flex="1">
-          {featured.map((resource, index) => {
-            const resourceType = resource.authorId
-              ? RESOURCE_CTX.OBSERVATION
-              : RESOURCE_CTX.USERGROUPS;
+        <Carousel.Context>
+          {(carousel) => (
+            <Carousel.ItemGroup flex="1">
+              {featured.map((resource, index) => {
+                const resourceType = resource.authorId
+                  ? RESOURCE_CTX.OBSERVATION
+                  : RESOURCE_CTX.USERGROUPS;
+                const isVisible =
+                  index >= carousel.page && index < carousel.page + visibleSlides;
+                const readMoreLabel = resource.readMoreText ?? "Read More";
 
-            return (
-              <Carousel.Item key={index} index={index}>
-                <Box
-                  h={`${slideHeight}px`}
-                  bg={resource.bgColor ?? "var(--chakra-colors-gray-800)"}
-                  color={resource.color ?? "white"}
-                >
-                  {!isMobile ? (
-                    <HStack h="full" gap={6}>
-                      <Box w={100}>
+                return (
+                  <Carousel.Item key={index} index={index}>
+                    <Box
+                      h={`${slideHeight}px`}
+                      bg={resource.bgColor ?? "var(--chakra-colors-gray-800)"}
+                      color={resource.color ?? "white"}
+                    >
+                      {!isMobile ? (
+                        <HStack h="full" gap={6}>
+                          <Box w={100}>
+                            {resource.fileName && (
+                              <Image
+                                src={getResourceThumbnail(
+                                resourceType,
+                                resource.fileName,
+                                RESOURCE_SIZE.PREVIEW
+                              )}
+                              h={slideHeight}
+                              w={100}
+                              objectFit="cover"
+                              loading="lazy"
+                              alt={resource.id}
+                              bg="gray.300"
+                            />
+                          )}
+                        </Box>
+
+                        <Box flex="1" h="full" p={5}>
+                          <Center>
+                            <Heading fontWeight={500} mb={2} fontSize="1.5rem">
+                              {resource.title}
+                            </Heading>
+                          </Center>
+                          <Center>
+                            <Text fontSize="sm" maxH={isTablet ? "4rem" : "2rem"} overflow="auto">
+                              {resource.customDescripition}
+                            </Text>
+                          </Center>
+                        </Box>
+
+                        {resource.readMoreUIType != "none" && (
+                          <Box
+                            w={150}
+                            display="flex"
+                            flexDirection="column"
+                            justifyContent="flex-end"
+                            alignItems="flex-end"
+                            mr={6}
+                          >
+                            {resource.moreLinks && resource.readMoreUIType === "button" ? (
+                              <Button
+                                bg="teal.700"
+                                color="white"
+                                _hover={{ bg: "teal.800" }}
+                                size="lg"
+                                fontSize="xl"
+                                tabIndex={isVisible ? 0 : -1}
+                                asChild
+                              >
+                                <a
+                                  href={resource.moreLinks}
+                                  tabIndex={isVisible ? 0 : -1}
+                                  aria-label={`${readMoreLabel}: ${resource.title || "details"}`}
+                                >
+                                  {readMoreLabel}
+                                  <VisuallyHidden>: {resource.title || "details"}</VisuallyHidden>{" "}
+                                  <LuArrowRight />
+                                </a>
+                              </Button>
+                            ) : (
+                              <a
+                                href={resource.moreLinks}
+                                tabIndex={isVisible ? 0 : -1}
+                                aria-label={`${readMoreLabel}: ${resource.title || "details"}`}
+                              >
+                                <Flex alignItems="center">
+                                  {readMoreLabel}
+                                  <VisuallyHidden>: {resource.title || "details"}</VisuallyHidden>{" "}
+                                  <LuArrowRight />
+                                </Flex>
+                              </a>
+                            )}
+                          </Box>
+                        )}
+                      </HStack>
+                    ) : (
+                      <>
                         {resource.fileName && (
                           <Image
                             src={getResourceThumbnail(
@@ -69,107 +152,76 @@ export default function VerticalCarousel({ featured, slidesPerView }: VerticalCa
                               resource.fileName,
                               RESOURCE_SIZE.PREVIEW
                             )}
-                            h={slideHeight}
-                            w={100}
+                            h="192px"
+                            w="full"
                             objectFit="cover"
                             loading="lazy"
-                            alt={resource.id}
+                            alt={
+                              resource?.title ||
+                              resource?.name ||
+                              String(resource?.id || "Biodiversity image")
+                            }
                             bg="gray.300"
                           />
                         )}
-                      </Box>
 
-                      <Box flex="1" h="full" p={5}>
-                        <Center>
-                          <Heading fontWeight={500} mb={2} fontSize="1.5rem">
-                            {resource.title}
-                          </Heading>
-                        </Center>
-                        <Center>
-                          <Text fontSize="sm" maxH={isTablet ? "4rem" : "2rem"} overflow="auto">
-                            {resource.customDescripition}
-                          </Text>
-                        </Center>
-                      </Box>
+                        <Box p={5}>
+                          <Center>
+                            <Heading fontWeight={500} mb={2} fontSize="1.5rem">
+                              {resource.title}
+                            </Heading>
+                          </Center>
+                          <Center>
+                            <Text fontSize="sm" maxH="5rem" overflow="auto">
+                              {resource.customDescripition}
+                            </Text>
+                          </Center>
+                        </Box>
 
-                      {resource.readMoreUIType != "none" && (
-                        <Box
-                          w={150}
-                          display="flex"
-                          flexDirection="column"
-                          justifyContent="flex-end"
-                          alignItems="flex-end"
-                          mr={6}
-                        >
+                        <Flex justify="flex-end" pr={6} pb={2}>
                           {resource.moreLinks && resource.readMoreUIType === "button" ? (
-                            <Button colorPalette="teal" size="lg" fontSize="xl" asChild>
-                              <a href={resource.moreLinks}>
-                                {resource.readMoreText ?? "Read More"} <LuArrowRight />
+                            <Button
+                              bg="teal.700"
+                              color="white"
+                              _hover={{ bg: "teal.800" }}
+                              size="lg"
+                              fontSize="xl"
+                              tabIndex={isVisible ? 0 : -1}
+                              asChild
+                            >
+                              <a
+                                href={resource.moreLinks}
+                                tabIndex={isVisible ? 0 : -1}
+                                aria-label={`${readMoreLabel}: ${resource.title || "details"}`}
+                              >
+                                {readMoreLabel}
+                                <VisuallyHidden>: {resource.title || "details"}</VisuallyHidden>{" "}
+                                <LuArrowRight />
                               </a>
                             </Button>
                           ) : (
-                            <a href={resource.moreLinks}>
+                            <a
+                              href={resource.moreLinks}
+                              tabIndex={isVisible ? 0 : -1}
+                              aria-label={`${readMoreLabel}: ${resource.title || "details"}`}
+                            >
                               <Flex alignItems="center">
-                                {resource.readMoreText ?? "Read More"} <LuArrowRight />
+                                {readMoreLabel}
+                                <VisuallyHidden>: {resource.title || "details"}</VisuallyHidden>{" "}
+                                <LuArrowRight />
                               </Flex>
                             </a>
                           )}
-                        </Box>
-                      )}
-                    </HStack>
-                  ) : (
-                    <>
-                      {resource.fileName && (
-                        <Image
-                          src={getResourceThumbnail(
-                            resourceType,
-                            resource.fileName,
-                            RESOURCE_SIZE.PREVIEW
-                          )}
-                          h="192px"
-                          w="full"
-                          objectFit="cover"
-                          loading="lazy"
-                          alt={resource.id}
-                          bg="gray.300"
-                        />
-                      )}
-
-                      <Box p={5}>
-                        <Center>
-                          <Heading fontWeight={500} mb={2} fontSize="1.5rem">
-                            {resource.title}
-                          </Heading>
-                        </Center>
-                        <Center>
-                          <Text fontSize="sm" maxH="5rem" overflow="auto">
-                            {resource.customDescripition}
-                          </Text>
-                        </Center>
-                      </Box>
-
-                      <Flex justify="flex-end" pr={6} pb={2}>
-                        {resource.moreLinks && resource.readMoreUIType === "button" ? (
-                          <Button colorPalette="teal" size="lg" fontSize="xl" asChild>
-                            <a href={resource.moreLinks}>
-                              {resource.readMoreText ?? "Read More"} <LuArrowRight />
-                            </a>
-                          </Button>
-                        ) : (
-                          <a href={resource.moreLinks}>
-                            <Flex alignItems="center">
-                              {resource.readMoreText ?? "Read More"} <LuArrowRight />
-                            </Flex>
-                          </a>
-                        )}
-                      </Flex>
-                    </>
-                  )}
-                </Box>
-              </Carousel.Item>
-            );
-          })}
-        </Carousel.ItemGroup>
+                        </Flex>
+                      </>
+                    )}
+                  </Box>
+                </Carousel.Item>
+              );
+            })}
+          </Carousel.ItemGroup>
+        )}
+      </Carousel.Context>
 
         {/* Controls */}
         {showControls && (

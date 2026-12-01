@@ -67,15 +67,15 @@ export const getServerSideProps = async (ctx) => {
     props: {
       speciesData: {
         l: data?.speciesTiles || [],
-        ag: data?.aggregationData,
-        n: data?.totalCount,
+        ag: data?.aggregationData || {},
+        n: data?.totalCount || 0,
         hasMore: true
       },
-      species,
-      traits,
-      fieldsMeta,
+      species: species || [],
+      traits: traits || [],
+      fieldsMeta: fieldsMeta || [],
       initialFilterParams,
-      listConfig
+      listConfig: listConfig || {}
     }
   };
 };

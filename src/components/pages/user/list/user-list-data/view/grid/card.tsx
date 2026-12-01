@@ -18,12 +18,13 @@ export default function GridViewCard({ user: { user }, getItemProps, canEdit }) 
             {...getItemProps({ value: String(user?.id) })}
           />
         )}
-        <LocalLink href={`/user/show/${user?.id}`}>
+        <LocalLink href={`/user/show/${user?.id}`} aria-label={user?.name || "User profile"}>
           <Image
             objectFit="cover"
             bg="gray.100"
             w="full"
             h="full"
+            alt={user?.name || "User profile picture"}
             src={getUserImage(user?.profilePic, user?.name, 400)}
           />
         </LocalLink>

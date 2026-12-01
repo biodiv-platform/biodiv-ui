@@ -327,6 +327,7 @@ export default function AddSuggestion({
                             onClick={handleOnClick}
                             colorPalette="green"
                             variant="outline"
+                            aria-label={buttonValue === "plantnet" ? plantnetText : specRecText || "Identify using model"}
                           >
                             {buttonValue == "plantnet" && (
                               <Stack direction={"row"} align="center">
@@ -335,6 +336,7 @@ export default function AddSuggestion({
                                   src="/plantnet-icon-removebg-preview.ico"
                                   onClick={handleOnClick}
                                   defaultValue="plantnet"
+                                  alt="Pl@ntNet"
                                 />
                                 <Text>{plantnetText}</Text>
                               </Stack>
@@ -347,6 +349,7 @@ export default function AddSuggestion({
                                   src={DEFAULT_GROUP.icon + "?w=30&preserve=true"}
                                   onClick={handleOnClick}
                                   defaultValue="spec-rec"
+                                  alt="SpecRec"
                                 />
                                 <Text id="spec-rec" onClick={handleOnClick}>
                                   {specRecText}
@@ -356,8 +359,12 @@ export default function AddSuggestion({
                           </Button>
 
                           <MenuRoot onSelect={(e) => handleMenuSelect(e)}>
-                            <MenuTrigger aria-label="Options">
-                              <Button variant="outline" size="sm">
+                            <MenuTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                aria-label={t("common:options") || "Model options"}
+                              >
                                 <LuMenu />
                               </Button>
                             </MenuTrigger>
@@ -367,7 +374,7 @@ export default function AddSuggestion({
                                   disabled={!isSgroupPlant || isOnlyPlantnetActive()}
                                   value="plantnet"
                                 >
-                                  <Image src="/plantnet-icon-removebg-preview.ico" />
+                                  <Image src="/plantnet-icon-removebg-preview.ico" alt="Pl@ntNet" />
                                   <Text>{plantnetText}</Text>
                                 </MenuItem>
                               )}
@@ -377,6 +384,7 @@ export default function AddSuggestion({
                                   <Image
                                     id="SpecRec"
                                     src={DEFAULT_GROUP.icon + "?w=30&preserve=true"}
+                                    alt="SpecRec"
                                   />
                                   <Text>{specRecText}</Text>
                                 </MenuItem>

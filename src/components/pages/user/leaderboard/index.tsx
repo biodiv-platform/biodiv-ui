@@ -30,10 +30,11 @@ function UserLeaderboardComponent() {
     <div className="container mt">
       <PageHeading
         actions={
-          <Stack direction="row" alignItems="center" gap={4}>
+          <Stack direction="row" flexWrap="wrap" alignItems="center" gap={3}>
             <NativeSelectRoot>
               <NativeSelectField
                 minW="8rem"
+                aria-label={t("leaderboard:module") || "Module"}
                 onChange={(event) => onChange("module", event.target.value)}
                 defaultValue={filter?.module}
               >
@@ -48,6 +49,7 @@ function UserLeaderboardComponent() {
             <NativeSelectRoot>
               <NativeSelectField
                 minW="10rem"
+                aria-label={t("leaderboard:period") || "Period"}
                 onChange={(event) => onChange("period", event.target.value)}
                 defaultValue={filter?.period}
               >
@@ -61,6 +63,7 @@ function UserLeaderboardComponent() {
 
             <NativeSelectRoot>
               <NativeSelectField
+                aria-label={t("leaderboard:limit") || "Rows per page"}
                 onChange={(event) => onChange("limit", event.target.value)}
                 value={filter?.limit}
               >

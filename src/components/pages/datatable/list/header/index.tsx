@@ -39,11 +39,10 @@ export default function Header() {
             <Box>
               <NativeSelectRoot
                 maxW="10rem"
-                aria-label={t("common:list.sort_by")}
                 defaultValue={filter?.sort}
                 onChange={handleOnSort}
               >
-                <NativeSelectField>
+                <NativeSelectField aria-label={t("common:list.sort_by") || "Sort by"}>
                   {sortByOptions.map(({ name, key }) => (
                     <option key={key} value={key}>
                       {t(name)}

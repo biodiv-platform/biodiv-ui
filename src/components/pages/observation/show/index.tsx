@@ -15,12 +15,19 @@ import {
   axSaveUserGroups
 } from "@services/observation.service";
 import { RESOURCE_TYPE } from "@static/constants";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import LazyLoad from "react-lazyload";
 import { useImmer } from "use-immer";
 
-import TemporalObservedOn from "../list/views/stats/temporal-observed-on";
-import TraitsPerMonth from "../list/views/stats/traits-per-month";
 import Activity from "./activity";
+
+const TemporalObservedOn = dynamic(() => import("../list/views/stats/temporal-observed-on"), {
+  ssr: false
+});
+const TraitsPerMonth = dynamic(() => import("../list/views/stats/traits-per-month"), {
+  ssr: false
+});
 import CheckListAnnotation from "./checkListAnnotation";
 import CustomFields from "./custom-fields";
 import Groups from "./groups";
@@ -142,27 +149,31 @@ export default function ObservationShowPageComponent({
           )}
           {o.recoIbp?.taxonId && (
             <>
-              <TemporalObservedOn
-                showGBIF={true}
-                filter={{
-                  view: "stats",
-                  max: 8,
-                  offset: 0,
-                  userGroupList: currentGroup?.id || undefined,
-                  taxon: String(o.recoIbp?.taxonId),
-                  showData: "true"
-                }}
-              />
-              <TraitsPerMonth
-                filter={{
-                  view: "stats",
-                  max: 8,
-                  offset: 0,
-                  userGroupList: currentGroup?.id || undefined,
-                  taxon: String(o.recoIbp?.taxonId),
-                  showData: "true"
-                }}
-              />
+              <LazyLoad height={450} once={true}>
+                <TemporalObservedOn
+                  showGBIF={true}
+                  filter={{
+                    view: "stats",
+                    max: 8,
+                    offset: 0,
+                    userGroupList: currentGroup?.id || undefined,
+                    taxon: String(o.recoIbp?.taxonId),
+                    showData: "true"
+                  }}
+                />
+              </LazyLoad>
+              <LazyLoad height={450} once={true}>
+                <TraitsPerMonth
+                  filter={{
+                    view: "stats",
+                    max: 8,
+                    offset: 0,
+                    userGroupList: currentGroup?.id || undefined,
+                    taxon: String(o.recoIbp?.taxonId),
+                    showData: "true"
+                  }}
+                />
+              </LazyLoad>
             </>
           )}
           {o.esLayerInfo && (

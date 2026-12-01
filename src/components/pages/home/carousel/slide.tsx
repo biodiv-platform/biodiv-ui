@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 
 import Sidebar from "./sidebar";
 
-export default function Slide({ resource, mini }) {
+export default function Slide({ resource, mini, isActive = true, priority = false }: any) {
   const resourceType = resource.authorId ? RESOURCE_CTX.OBSERVATION : RESOURCE_CTX.USERGROUPS;
   const SlideImage = () => (
     <Box position="relative" w="full">
@@ -16,8 +16,14 @@ export default function Slide({ resource, mini }) {
         h={{ base: mini ? 160 : 240, md: mini ? 220 : 420, lg: mini ? 220 : 500 }}
         w="full"
         objectFit="cover"
-        loading="lazy"
-        alt={resource.id}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
+        alt={
+          resource?.title ||
+          resource?.name ||
+          resource?.authorName ||
+          String(resource?.id || "Biodiversity gallery image")
+        }
       />
       {mini && (
         <Box
@@ -34,6 +40,7 @@ export default function Slide({ resource, mini }) {
                 key={resource.authorId}
                 href={`/user/show/${resource.authorId}`}
                 prefixGroup={true}
+                tabIndex={isActive ? 0 : -1}
               >
                 <Flex alignItems="center">
                   <Avatar
@@ -69,19 +76,19 @@ export default function Slide({ resource, mini }) {
     >
       {resource.observationId ? (
         <>
-          <LocalLink href={`/observation/show/${resource.observationId}`} prefixGroup={true}>
+          <LocalLink href={`/observation/show/${resource.observationId}`} prefixGroup={true} tabIndex={isActive ? 0 : -1}>
             <SlideImage />
           </LocalLink>
           {mini && (
             <>
-              <Sidebar resource={resource} mini={mini} />
+              <Sidebar resource={resource} mini={mini} isActive={isActive} />
             </>
           )}
         </>
       ) : (
         <>
           <SlideImage />
-          {mini && <Sidebar resource={resource} mini={mini} />}
+          {mini && <Sidebar resource={resource} mini={mini} isActive={isActive} />}
         </>
       )}
     </Box>

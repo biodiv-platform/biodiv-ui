@@ -94,7 +94,7 @@ export const VerticalTabs = styled.div`
   }
 `;
 
-export default function Container({ o }) {
+export default function Container({ o, priority = false }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState("common:information");
 
@@ -115,7 +115,7 @@ export default function Container({ o }) {
       mb={4}
       overflow="hidden"
     >
-      <ImageBoxComponent o={o} getCheckboxProps={getCheckboxProps} />
+      <ImageBoxComponent o={o} getCheckboxProps={getCheckboxProps} priority={priority} />
       <VerticalTabs>
         <Tabs.Root variant="plain" className="tabs" lazyMount value={tab}>
           <Tabs.ContentGroup className="tab-content" position="relative">

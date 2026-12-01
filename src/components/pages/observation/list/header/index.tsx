@@ -18,7 +18,6 @@ export default function ListHeader() {
   const { open, onOpen, onClose } = useDisclosure();
 
   const handleOnViewChange = (e) => {
-    console.error("handleOnViewChange", e);
     setFilter((_draft) => {
       _draft.f.offset = 0;
       _draft.f.view = e;
@@ -60,22 +59,23 @@ export default function ListHeader() {
                 key={key}
                 value={key}
                 aria-label={t(name)}
-                aria-controls={`view_${key}`}
               >
                 {icon} {t(name)}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
+          {viewTabs.map(({ key }) => (
+            <Tabs.Content key={key} value={key} display="none" />
+          ))}
         </Tabs.Root>
         <Stack direction="row" gap={4} mb={4}>
           <Box>
             <NativeSelectRoot
               maxW="10rem"
-              aria-label={t("common:list.sort_by")}
               defaultValue={filter?.sort}
               onChange={handleOnSort}
             >
-              <NativeSelectField>
+              <NativeSelectField aria-label={t("common:list.sort_by") || "Sort by"}>
                 {sortByOptions.map(({ name, key }) => (
                   <option key={key} value={key}>
                     {t(name)}
@@ -99,7 +99,10 @@ export default function ListHeader() {
                 <Text color="gray.600">
                   {format(observationData.n)} {t("common:temporal.observations")}
                 </Text>
-                <Text color={allMedia ? "gray.300" : "gray.600"}>
+                <Text
+                  color={allMedia ? "gray.600" : "gray.900"}
+                  fontWeight={allMedia ? "normal" : "semibold"}
+                >
                   {t("observation:media_toggle.with_media")}
                 </Text>
               </HStack>
@@ -107,13 +110,17 @@ export default function ListHeader() {
             <Switch
               defaultChecked={allMedia}
               id="media-toggle"
+              aria-label={t("observation:media_toggle.with_media") || "Media toggle"}
               onChange={handleMediaToggle}
               colorPalette="blue"
               border="1px solid"
               borderColor="gray.500"
               borderRadius="50px"
             />
-            <Text color={allMedia ? "gray.600" : "gray.300"}>
+            <Text
+              color={allMedia ? "gray.900" : "gray.600"}
+              fontWeight={allMedia ? "semibold" : "normal"}
+            >
               {t("observation:media_toggle.all")}
             </Text>
           </HStack>

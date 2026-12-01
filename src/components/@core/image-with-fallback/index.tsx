@@ -1,5 +1,5 @@
 import { Image, type ImageProps } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface FallbackImageProps extends ImageProps {
   fallbackSrc: string;
@@ -7,25 +7,28 @@ interface FallbackImageProps extends ImageProps {
 
 export function ImageWithFallback({ src, fallbackSrc, alt = "", ...props }: FallbackImageProps) {
   const [hasError, setHasError] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    // Reset error state when src changes
     setHasError(false);
-
-    if (!src) {
-      return; // We'll handle this in the render
-    }
-
-    if (typeof window !== "undefined") {
-      const image = new window.Image();
-      image.src = src;
-      image.onload = () => setHasError(false);
-      image.onerror = () => setHasError(true);
+    // Handle images that already failed before hydration attached onError
+    const img = imgRef.current;
+    if (src && img && img.complete && img.naturalWidth === 0) {
+      setHasError(true);
     }
   }, [src]);
 
-  // Determine which source to use
   const imageSrc = src && !hasError ? src : fallbackSrc;
 
-  return <Image src={imageSrc} alt={alt} {...props} />;
+  return (
+    <Image
+      ref={imgRef}
+      src={imageSrc}
+      alt={alt}
+      onError={() => {
+        if (!hasError) setHasError(true);
+      }}
+      {...props}
+    />
+  );
 }

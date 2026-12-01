@@ -6,7 +6,15 @@ import { getInjectableHTML } from "@utils/text";
 
 export const NoSlide = ({ speciesGroup }) => (
   <Flex color="gray.500" w="full" justifyContent="center" pt={10}>
-    <Image maxW="20rem" src={getLocalIcon(speciesGroup)} />
+    <Image
+      maxW="20rem"
+      w="20rem"
+      h="20rem"
+      loading="eager"
+      fetchPriority="high"
+      src={getLocalIcon(speciesGroup)}
+      alt={speciesGroup ? `${speciesGroup} icon` : "Species group illustration"}
+    />
   </Flex>
 );
 
@@ -25,14 +33,15 @@ const SlideDescription = ({ text }) =>
     />
   ) : null;
 
-const Slide = ({ resource, alt }) => {
+const Slide = ({ resource, alt, priority = false }) => {
   switch (resource.type) {
     case ResourceType.Icon:
     case ResourceType.Image:
       return (
         <Link target="_blank" href={getResourceRAW(resource.context, resource.fileName)}>
           <Image
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
             src={getResourceThumbnail(resource.context, resource.fileName, RESOURCE_SIZE.PREVIEW)}
             alt={resource.description || alt || resource.fileName}
           />
@@ -45,6 +54,7 @@ const Slide = ({ resource, alt }) => {
         <iframe
           width="500"
           height="300"
+          title={resource.description || alt || "Video resource"}
           src={getYouTubeEmbed(resource.url)}
           frameBorder={0}
           allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"

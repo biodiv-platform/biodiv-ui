@@ -51,10 +51,11 @@ export default function Metadata() {
         }}
       />
       <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="apple-touch-icon" href={currentGroup?.icon + RESOURCE_SIZE.APPLE_TOUCH} />
         <link rel="manifest" href={manifestURL} />
       </Head>
-      {SITE_CONFIG.TRACKING.ENABLED && (
+      {SITE_CONFIG.TRACKING.ENABLED && SITE_CONFIG.TRACKING.GTM_ID && (
         <>
           <Script
             strategy="afterInteractive"

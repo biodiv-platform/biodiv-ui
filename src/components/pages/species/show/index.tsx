@@ -318,7 +318,10 @@ export default function SpeciesShowPageComponent({
     DOCUMENT_SOCIAL_PREVIEW: "documentSocialPreview"
   };
 
-  const simplifiedData = convertToSimpleStructure(species.fieldData);
+  const simplifiedData = useMemo(
+    () => convertToSimpleStructure(species.fieldData),
+    [species.fieldData]
+  );
 
   const downloadSpecies = async () => {
     await waitForAuth();
