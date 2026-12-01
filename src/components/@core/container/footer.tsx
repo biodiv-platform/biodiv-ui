@@ -1,4 +1,4 @@
-import { Box, chakra, Container, Link, SimpleGrid, Stack } from "@chakra-ui/react";
+import { Box, Container, Link, SimpleGrid, Stack } from "@chakra-ui/react";
 import SITE_CONFIG from "@configs/site-config";
 import useGlobalState from "@hooks/use-global-state";
 import FacebookIcon from "@icons/facebook";
@@ -24,7 +24,7 @@ export default function Footer() {
   const { pages } = useGlobalState();
 
   return (
-    <Box bg="gray.100" color="gray.700" className="no-print">
+    <Box bg="gray.100" color="gray.700" className="footer no-print">
       <Container as={Stack} maxW={containerMaxW} py={10}>
         <SimpleGrid templateColumns={{ md: "4fr 4fr" }} gap={8}>
           <Stack gap={4}>
@@ -49,29 +49,38 @@ export default function Footer() {
                   title={t(`common:${LABEL}`)}
                   href={URL}
                   key={icon}
+                  target="_blank"
+                  rel="noreferrer noopener"
                 >
-                  <chakra.button
+                  <Box
+                    as="span"
                     bg="blackAlpha.100"
                     rounded="full"
-                    w={8}
-                    h={8}
+                    w={10}
+                    h={10}
                     cursor="pointer"
                     display="inline-flex"
                     alignItems="center"
                     justifyContent="center"
                     transition="background 0.3s ease"
                     _hover={{ bg: "blackAlpha.200" }}
-                    rel="noreferrer noopener"
                   >
                     {ICONS[icon]}
-                  </chakra.button>
+                  </Box>
                 </Link>
               ))}
-              {SITE_CONFIG.FEEDBACK.ACTIVE && (
+              {SITE_CONFIG.FEEDBACK.ACTIVE && SITE_CONFIG.FEEDBACK.URL && (
                 <Link
                   aria-label={t("common:feedback")}
                   title={t("common:feedback")}
                   href={SITE_CONFIG.FEEDBACK.URL}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  display="inline-flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  minW="40px"
+                  minH="40px"
                 >
                   <FeedbackIcon />
                 </Link>

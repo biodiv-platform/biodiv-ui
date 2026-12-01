@@ -100,12 +100,14 @@ export default function ListHeader() {
                 value={key}
                 key={key}
                 aria-label={t(name)}
-                aria-controls={`view_${key}`}
               >
                 {icon} {t(name)}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
+          {viewTabs.map(({ key }) => (
+            <Tabs.Content key={key} value={key} display="none" />
+          ))}
         </Tabs.Root>
 
         <Stack direction={"row"} alignItems="baseline" gap={4} mb={4}>
@@ -115,11 +117,10 @@ export default function ListHeader() {
           <Box>
             <NativeSelectRoot
               maxW="10rem"
-              aria-label={t("common:list.sort_by")}
               defaultValue={filter?.sort}
               onChange={handleOnSort}
             >
-              <NativeSelectField>
+              <NativeSelectField aria-label={t("common:list.sort_by") || "Sort by"}>
                 {sortByOptions.map(({ name, key }) => (
                   <option key={key} value={key}>
                     {t(name)}

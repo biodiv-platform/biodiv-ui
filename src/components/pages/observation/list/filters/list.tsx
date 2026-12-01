@@ -26,7 +26,7 @@ export default function FiltersList() {
   const { t } = useTranslation();
 
   return (
-    <AccordionRoot defaultValue={["speciesGroup"]} multiple>
+    <AccordionRoot defaultValue={["speciesGroup"]} multiple lazyMount>
       <AccordionItem value="speciesGroup">
         <AccordionItemTrigger pr={4}>
           <Box flex={1} textAlign="left" pl={4}>

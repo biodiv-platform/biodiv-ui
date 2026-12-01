@@ -22,6 +22,16 @@ const DescriptionBox = styled.div`
     font-size: 1.5rem;
   }
 
+  table a,
+  .group-partners a {
+    min-width: 28px;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+  }
+
   .group-partners {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

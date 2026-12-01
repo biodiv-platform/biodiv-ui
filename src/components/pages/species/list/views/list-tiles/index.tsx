@@ -17,8 +17,13 @@ export default function SpeciesList() {
       scrollableTarget="items-container"
     >
       <SimpleGrid columns={{ base: 1, md: 5 }} gap={4}>
-        {speciesData.l.map((o) => (
-          <GridViewCard getCheckboxProps={getCheckboxProps} key={o.id} o={o} />
+        {speciesData.l.map((o, index) => (
+          <GridViewCard
+            getCheckboxProps={getCheckboxProps}
+            key={o.id}
+            o={o}
+            priority={index === 0}
+          />
         ))}
       </SimpleGrid>
     </InfiniteScroll>

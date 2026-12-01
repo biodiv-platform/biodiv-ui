@@ -75,7 +75,13 @@ export default function DocumentShowComponent({
           </Box>
         );
       case ACCEPTED_MIME_TYPE.PDF:
-        return <DocumentIframe className="fadeInUp delay-2" src={getDocumentPath(documentPath)} />;
+        return (
+          <DocumentIframe
+            title={document?.document?.title || "PDF document viewer"}
+            className="fadeInUp delay-2"
+            src={getDocumentPath(documentPath)}
+          />
+        );
     }
   };
 

@@ -131,13 +131,13 @@ export const getFallbackByMIME = (mime) => {
  * @return {*}  {string}
  */
 export const getDocumentPath = (resourceUrl): string => {
-  return `/pdf-viewer/?file=${getDocumentFilePath(resourceUrl)}`;
+  return getDocumentFilePath(resourceUrl);
 };
 
 export const getDocumentFilePath = (resourceUrl): string => {
   return resourceUrl.startsWith("http")
     ? resourceUrl
-    : `${SITE_CONFIG.DOCUMENT.BASE_PATH}/content/documents${resourceUrl}`;
+    : `${SITE_CONFIG.DOCUMENT.BASE_PATH || ""}/content/documents${resourceUrl}`;
 };
 
 export const getLogo = (resourceUrl) =>

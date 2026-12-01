@@ -11,6 +11,7 @@ import { useImmer } from "use-immer";
 
 interface LeaderboardFilterContextProps {
   filter?: LeaderboardFilterProps;
+  initialData?: any[];
   leaderboardData?;
   setLeaderboard?;
   setFilter?;
@@ -26,7 +27,7 @@ const LeaderboardFilterContext = createContext<LeaderboardFilterContextProps>(
 
 export const LeaderboardFilterProvider = (props: LeaderboardFilterContextProps) => {
   const [filter, setFilter] = useImmer({ f: props.filter });
-  const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
+  const [leaderboardData, setLeaderboardData] = useState<any[]>(props.initialData || []);
   const { user } = useGlobalState();
 
   useEffect(() => {
@@ -36,7 +37,9 @@ export const LeaderboardFilterProvider = (props: LeaderboardFilterContextProps) 
   }, [filter]);
 
   useEffect(() => {
-    fetchLeaderboardData();
+    if (!props.initialData || props.initialData.length === 0) {
+      fetchLeaderboardData();
+    }
   }, []);
 
   const fetchLeaderboardData = async () => {

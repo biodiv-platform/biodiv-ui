@@ -54,7 +54,7 @@ export default function Metadata() {
         <link rel="apple-touch-icon" href={currentGroup?.icon + RESOURCE_SIZE.APPLE_TOUCH} />
         <link rel="manifest" href={manifestURL} />
       </Head>
-      {SITE_CONFIG.TRACKING.ENABLED && (
+      {SITE_CONFIG.TRACKING.ENABLED && SITE_CONFIG.TRACKING.GTM_ID && (
         <>
           <Script
             strategy="afterInteractive"

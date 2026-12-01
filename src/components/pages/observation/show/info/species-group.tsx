@@ -87,14 +87,20 @@ export default function SpeciesGroupBox({
         </Stack>
       ) : (
         <Stack direction={"row"} alignItems="top">
-          <Image title={finalType?.label} boxSize="2.5rem" src={getLocalIcon(finalType?.label)} />
+          <Image
+            title={finalType?.label}
+            alt={finalType?.label || "Species group"}
+            boxSize="2.5rem"
+            src={getLocalIcon(finalType?.label)}
+          />
           {canEdit && (
             <IconButton
               size="lg"
               aria-label="edit"
               variant="ghost"
               colorPalette="blue"
-              minW="auto"
+              minW="32px"
+              px={2}
               onClick={onToggle}
             >
               <EditIcon />

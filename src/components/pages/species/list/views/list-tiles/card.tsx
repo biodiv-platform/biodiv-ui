@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import useSpeciesList from "../../use-species-list";
 
-export default function GridViewCard({ o, getCheckboxProps }) {
+export default function GridViewCard({ o, getCheckboxProps, priority = false }) {
   const name = getInjectableHTML(o.name);
   const simpleName = stripTags(o.name);
 
@@ -55,7 +55,8 @@ export default function GridViewCard({ o, getCheckboxProps }) {
               thumbFallbackSrc
             }
             fallbackSrc={thumbFallbackSrc}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
             alt={simpleName}
           />
         </Box>

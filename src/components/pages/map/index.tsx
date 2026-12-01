@@ -69,6 +69,38 @@ export default function MapPageComponent({ defaultLayers }) {
     }
   }, [selectedLayers]);
 
+  useEffect(() => {
+    if (!isBrowser) return;
+
+    const fixAccessibility = () => {
+      document.querySelectorAll("img:not([alt])").forEach((img) => {
+        img.setAttribute("alt", "Map layer thumbnail");
+      });
+      document
+        .querySelectorAll("input[type='checkbox']:not([aria-label])")
+        .forEach((input) => {
+          const name = input.getAttribute("name") || "Map layer";
+          input.setAttribute("aria-label", name);
+        });
+    };
+
+    let timeoutId: any;
+    const throttledFix = () => {
+      if (timeoutId) return;
+      timeoutId = setTimeout(() => {
+        timeoutId = null;
+        fixAccessibility();
+      }, 250);
+    };
+
+    const observer = new MutationObserver(throttledFix);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      observer.disconnect();
+    };
+  }, []);
+
   return (
     <Box height="calc(100vh - var(--heading-height))" overflow="hidden" position="relative">
       <NakshaMaplibreLayers

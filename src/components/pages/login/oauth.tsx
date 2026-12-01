@@ -1,5 +1,6 @@
 import { Box } from "@chakra-ui/react";
-import { GoogleLogin } from "@react-oauth/google";
+import SITE_CONFIG from "@configs/site-config";
+import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import notification from "@utils/notification";
 import jwtDecode from "jwt-decode";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -32,32 +33,34 @@ export default function Oauth({ text, onSuccess }) {
   return (
     <Box ref={containerRef} width="100%" mb={2} display="flex" justifyContent="center" pb={2}>
       {buttonWidth > 0 && (
-        <GoogleLogin
-          theme="filled_blue"
-          text={text}
-          shape="rectangular"
-          width={buttonWidth}
-          onSuccess={(credentialResponse) => {
-            try {
-              const credential = credentialResponse.credential;
+        <GoogleOAuthProvider clientId={SITE_CONFIG.TOKENS.OAUTH_GOOGLE}>
+          <GoogleLogin
+            theme="filled_blue"
+            text={text}
+            shape="rectangular"
+            width={buttonWidth}
+            onSuccess={(credentialResponse) => {
+              try {
+                const credential = credentialResponse.credential;
 
-              if (!credential) {
-                notification("Google login failed: missing credential");
-                return;
+                if (!credential) {
+                  notification("Google login failed: missing credential");
+                  return;
+                }
+
+                const claims = jwtDecode<IGoogleClaims>(credential);
+
+                onSuccess({
+                  profileObj: { email: claims.email, name: claims.name },
+                  tokenId: credential
+                });
+              } catch (err) {
+                notification("Google login failed");
               }
-
-              const claims = jwtDecode<IGoogleClaims>(credential);
-
-              onSuccess({
-                profileObj: { email: claims.email, name: claims.name },
-                tokenId: credential
-              });
-            } catch (err) {
-              notification("Google login failed");
-            }
-          }}
-          onError={() => notification("Google login failed")}
-        />
+            }}
+            onError={() => notification("Google login failed")}
+          />
+        </GoogleOAuthProvider>
       )}
     </Box>
   );

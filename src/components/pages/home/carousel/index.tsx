@@ -58,18 +58,27 @@ export default function CarouselNew({ featured, mini, slidesPerView = 1 }) {
           gap={gapResponsive}
           position="relative"
           colorPalette="white"
-          autoplay={{ delay: 5000 }}
+          autoplay={{ delay: 10000 }}
           page={page}
           onPageChange={(e) => setPage(e.page)}
           slidesPerPage={slidesPerPage}
         >
           <Carousel.Control gap="4" width="full" position="relative">
             <Carousel.ItemGroup width="full">
-              {featured.map((item, index) => (
-                <Carousel.Item key={index} index={index}>
-                  <Slide resource={item} key={index} mini={mini} />
-                </Carousel.Item>
-              ))}
+              {featured.map((item, index) => {
+                const isActive = index >= page && index < page + slidesPerPage;
+                return (
+                  <Carousel.Item key={index} index={index}>
+                    <Slide
+                      resource={item}
+                      key={index}
+                      mini={mini}
+                      isActive={isActive}
+                      priority={index === 0 && !mini}
+                    />
+                  </Carousel.Item>
+                );
+              })}
             </Carousel.ItemGroup>
 
             <SlideInfo

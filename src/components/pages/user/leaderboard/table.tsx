@@ -38,7 +38,7 @@ function UserLeaderboardTable({ columns }) {
   };
 
   return (
-    <Box maxW="full" overflowX="scroll" mb={8}>
+    <Box maxW="full" overflowX="scroll" minH="500px" mb={8}>
       <table className="table table-bordered table-striped table-indexed" {...getTableProps()}>
         <thead>
           {headerGroups.map((headerGroup) => (

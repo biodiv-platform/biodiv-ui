@@ -1,17 +1,15 @@
 import { Box, Button, Input, useDisclosure } from "@chakra-ui/react";
-import SITE_CONFIG from "@configs/site-config";
-import { Autocomplete, LoadScriptNext } from "@react-google-maps/api";
 import { INVALID_COORDINATE } from "@static/constants";
-import { AUTOCOMPLETE_FIELDS, GMAP_LIBRARIES } from "@static/location";
 import { getMapCenter } from "@utils/location";
+import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useController } from "react-hook-form";
 
 import { Field } from "@/components/ui/field";
 import { InputGroup } from "@/components/ui/input-group";
 
-import LocationMap from "../../observation/create/form/location/map";
+const LocationAutocomplete = dynamic(() => import("./location-autocomplete"), { ssr: false });
 
 export const LocationPicker = () => {
   const { t } = useTranslation();
@@ -43,69 +41,74 @@ export const LocationPicker = () => {
   const { open, onToggle } = useDisclosure();
   const [zoom, setZoom] = useState(initialZoom);
   const [center, setCenter] = useState({ lat, lng });
-  const [searchBoxRef, setSearchBoxRef] = useState<any>();
-  const [suggestion, setSuggestion] = useState<any>();
+  const [scriptActive, setScriptActive] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (suggestion) {
-      const point = {
-        lat: suggestion.geometry.location.lat(),
-        lng: suggestion.geometry.location.lng()
-      };
-      setZoom(18);
-      setCenter(point);
-      fieldLocationName.field.onChange(suggestion.formatted_address);
-      setCoordinates(point);
-    }
-  }, [suggestion]);
+    if (scriptActive || typeof IntersectionObserver === "undefined") return;
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setScriptActive(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [scriptActive]);
 
-  const handleOnSearchSelected = async () => {
-    setSuggestion(searchBoxRef.getPlace());
-  };
+  if (scriptActive) {
+    return (
+      <LocationAutocomplete
+        fieldLocationName={fieldLocationName}
+        coordinates={coordinates}
+        setCoordinates={setCoordinates}
+        open={open}
+        onToggle={onToggle}
+        zoom={zoom}
+        setZoom={setZoom}
+        center={center}
+        setCenter={setCenter}
+      />
+    );
+  }
 
   return (
-    <LoadScriptNext
-      id="user-registration-map-script-loader"
-      googleMapsApiKey={SITE_CONFIG.TOKENS.GMAP}
-      region={SITE_CONFIG.MAP.COUNTRY}
-      libraries={GMAP_LIBRARIES}
-    >
-      <>
-        <Box mb={4}>
-          <Field
-            invalid={!!fieldLocationName.fieldState.error}
-            errorText={fieldLocationName.fieldState?.error?.message}
-            label={t("user:location")}
-          >
-            <InputGroup
-              width={"full"}
-              flex="1"
-              className="places-search"
-              endElement={
-                <Button variant="plain" size="sm" onClick={onToggle}>
-                  {t(open ? "form:map.hide" : "form:map.show")}
-                </Button>
-              }
+    <Box ref={containerRef} mb={4}>
+      <Field
+        invalid={!!fieldLocationName.fieldState.error}
+        errorText={fieldLocationName.fieldState?.error?.message}
+        label={t("user:location")}
+      >
+        <InputGroup
+          width={"full"}
+          flex="1"
+          className="places-search"
+          endElement={
+            <Button
+              variant="plain"
+              size="sm"
+              onClick={() => {
+                setScriptActive(true);
+                onToggle();
+              }}
             >
-              <Autocomplete
-                onLoad={setSearchBoxRef}
-                onPlaceChanged={handleOnSearchSelected}
-                fields={AUTOCOMPLETE_FIELDS}
-              >
-                <Input {...fieldLocationName.field} required={false} pr="5rem" />
-              </Autocomplete>
-            </InputGroup>
-          </Field>
-        </Box>
-        <LocationMap
-          coordinates={coordinates}
-          setCoordinates={setCoordinates}
-          isOpen={open}
-          onTextUpdate={fieldLocationName.field.onChange}
-          zoom={zoom}
-          center={center}
-        />
-      </>
-    </LoadScriptNext>
+              {t(open ? "form:map.hide" : "form:map.show")}
+            </Button>
+          }
+        >
+          <Input
+            {...fieldLocationName.field}
+            onFocus={() => setScriptActive(true)}
+            required={false}
+            pr="5rem"
+          />
+        </InputGroup>
+      </Field>
+    </Box>
   );
 };

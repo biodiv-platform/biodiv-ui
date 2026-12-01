@@ -11,15 +11,18 @@ export default function Announcement() {
   const { open, setOpen, announcement, languageId } = useGlobalState();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [filteredAnnouncements, setFilteredAnnouncements] = useState<AnnouncementType[]>([]);
+  // Initialize synchronously from SSR announcement so the banner renders in initial HTML without CLS
+  const [filteredAnnouncements, setFilteredAnnouncements] = useState<AnnouncementType[]>(() =>
+    open && Array.isArray(announcement) ? announcement : []
+  );
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const CYCLE_SPEED = 5000;
 
-  // Initialize filtered announcements when announcement prop changes
+  // Sync filtered announcements when announcement prop or open state changes
   useEffect(() => {
-    if (announcement && open == true) {
-      setFilteredAnnouncements(announcement);
+    if (Array.isArray(announcement) && open == true) {
+      setFilteredAnnouncements((prev) => (prev === announcement ? prev : announcement));
       setCurrentIndex(0);
     }
   }, [announcement, open]);

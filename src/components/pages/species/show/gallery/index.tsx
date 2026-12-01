@@ -85,7 +85,11 @@ export default function SpeciesGallery() {
                       position="relative"
                     >
                       <AspectRatio ratio={16 / 9} minH="438px" w="full">
-                        <Slide resource={item.resource} alt={species.taxonomyDefinition.name} />
+                        <Slide
+                          resource={item.resource}
+                          alt={species.taxonomyDefinition.name}
+                          priority={index === 0}
+                        />
                       </AspectRatio>
                     </Flex>
                   </Carousel.Item>

@@ -1,12 +1,14 @@
-import { Box, Tabs } from "@chakra-ui/react";
+import { Box, Skeleton, Tabs } from "@chakra-ui/react";
 import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
 
-import UserLocationMap from "./about/user-location-map";
-import ObservationTab from "./observation";
-import UserGroupListTab from "./usergroup";
-
 const UserAbout = dynamic(() => import("./about/user-about"), { ssr: false });
+const UserLocationMap = dynamic(() => import("./about/user-location-map"), {
+  ssr: false,
+  loading: () => <Skeleton h="22rem" borderRadius="md" mb={4} />
+});
+const ObservationTab = dynamic(() => import("./observation"), { ssr: false });
+const UserGroupListTab = dynamic(() => import("./usergroup"), { ssr: false });
 
 export default function UserInfoTabs({ user }) {
   const { t } = useTranslation();

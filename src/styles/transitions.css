@@ -1,13 +1,13 @@
 .fadeInUp {
   animation-name: fadeInUp;
-  animation-duration: 0.45s;
+  animation-duration: 0.25s;
   animation-fill-mode: both;
 }
 
 @keyframes fadeInUp {
   0% {
-    opacity: 0;
-    transform: translateY(20px);
+    opacity: 0.99;
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
@@ -16,13 +16,13 @@
 }
 .fade {
   animation-name: simpleFade;
-  animation-duration: 0.45s;
+  animation-duration: 0.25s;
   animation-fill-mode: both;
 }
 
 @keyframes simpleFade {
   0% {
-    opacity: 0;
+    opacity: 0.99;
   }
   100% {
     opacity: 1;

@@ -2,7 +2,7 @@ import { Link, LinkProps } from "@chakra-ui/react";
 import { forwardRef } from "react";
 
 const BlueLink = forwardRef((props: LinkProps, ref: any) => (
-  <Link ref={ref} {...props} color="blue.500" />
+  <Link ref={ref} {...props} color="blue.700" />
 ));
 
 export default BlueLink;

@@ -8,16 +8,18 @@ import DownloadIcon from "@icons/download";
 import { axAddDownloadLog } from "@services/user.service";
 import { Months } from "@static/constants";
 import { waitForAuth } from "@utils/auth";
+import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
 import { forwardRef, ReactNode, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
 import { toaster } from "@/components/ui/toaster";
 
-import StackedColumnChart from "./stacked-column-chart";
-import StackedHorizontalChart from "./stacked-horizontal-chart";
 import useGBIFMonthYear from "./use-gbif-month-year";
 import useTemporalDistributionMonthObserved from "./use-temporal-distribution-month-observed";
+
+const StackedColumnChart = dynamic(() => import("./stacked-column-chart"), { ssr: false });
+const StackedHorizontalChart = dynamic(() => import("./stacked-horizontal-chart"), { ssr: false });
 
 interface TemporalObservedOnProps {
   filter: any;

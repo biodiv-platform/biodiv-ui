@@ -55,14 +55,14 @@ export const getServerSideProps = async (ctx) => {
   return {
     props: {
       observationData: {
-        l: data.observationList,
-        ml: data.observationListMinimal,
-        ag: data.aggregationData,
-        n: data.totalCount,
+        l: data?.observationList || [],
+        ml: data?.observationListMinimal || [],
+        ag: data?.aggregationData || {},
+        n: data?.totalCount || 0,
         mvp: {},
         hasMore: true,
         mediaToggle: currentGroup.groupId
-          ? customisations.mediaToggle
+          ? customisations?.mediaToggle
           : SITE_CONFIG.OBSERVATION.MEDIA_TOGGLE
       },
       nextOffset,

@@ -77,11 +77,16 @@ const ImageBox = styled.div`
 
 export interface ObservationImageCard {
   o: ObservationListPageMapper;
+  priority?: boolean;
   getCheckboxProps?: (props?: any | undefined) => {
     [x: string]: any;
   };
 }
-export default function ImageBoxComponent({ o, getCheckboxProps }: ObservationImageCard) {
+export default function ImageBoxComponent({
+  o,
+  priority = false,
+  getCheckboxProps
+}: ObservationImageCard) {
   const [canEdit, setCanEdit] = useState(false);
   const {
     hasUgAccess,
@@ -173,6 +178,8 @@ export default function ImageBoxComponent({ o, getCheckboxProps }: ObservationIm
             RESOURCE_SIZE.LIST_THUMBNAIL
           )}
           fallbackSrc={getLocalIcon(o?.speciesGroup)}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           alt={o.observationId?.toString()}
         />
       </LocalLink>

@@ -29,7 +29,12 @@ export default function ToggleablePanel({
         </div>
         <div>
           {options}
-          <IconButton aria-label={t("common:toggle")} variant="ghost" size="lg" onClick={onToggle}>
+          <IconButton
+            aria-label={title ? `Toggle ${title}` : t("common:toggle") || "Toggle panel"}
+            variant="ghost"
+            size="lg"
+            onClick={onToggle}
+          >
             {open ? <LuChevronUp /> : <LuChevronDown />}
           </IconButton>
         </div>

@@ -133,7 +133,7 @@ function SignInForm({ onSuccess, redirect = true, forward }: ISignInFormProps) {
         </form>
       </FormProvider>
 
-      <Box textAlign="center" color="gray.500" my={4}>
+      <Box textAlign="center" color="gray.600" my={4}>
         {t("common:or")}
       </Box>
 

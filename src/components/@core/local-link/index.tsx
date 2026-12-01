@@ -12,6 +12,8 @@ interface Props extends Omit<Omit<LinkProps, "href">, "as"> {
   params?: Record<string, unknown>;
   prefixGroup?: boolean;
   hardLink?: boolean;
+  tabIndex?: number;
+  "aria-label"?: string;
 }
 
 /**
