@@ -98,13 +98,18 @@ export const getParsedUser = (ctx?) => {
   const refreshToken = cookies?.[TOKEN.BRTOKEN];
 
   if (accessToken) {
-    const decoded: any = JWTDecode(accessToken);
-    return {
-      ...decoded,
-      id: parseInt(decoded.id),
-      accessToken,
-      refreshToken
-    };
+    try {
+      const decoded: any = JWTDecode(accessToken);
+      return {
+        ...decoded,
+        id: parseInt(decoded.id),
+        accessToken,
+        refreshToken
+      };
+    } catch (e) {
+      // a malformed cookie must not break rendering, treat it as logged out
+      console.error(e);
+    }
   }
 
   return {};

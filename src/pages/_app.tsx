@@ -26,6 +26,7 @@ import { axGetActiveAnnouncement } from "@/services/utility.service";
 // Routes Cloudflare caches at the edge for all visitors, so their HTML must not depend on the user
 const CDN_CACHED_ROUTES = [
   "/species/show/[speciesId]",
+  "/group/[groupName]/species/show/[speciesId]",
   "/observation/show/[observationId]",
   "/group/[groupName]/observation/show/[observationId]"
 ];

@@ -24,7 +24,7 @@ const axRenewToken = async (refreshToken: string) => {
     params: { refreshToken }
   });
   setCookies(res.data);
-  return res.data.accessToken;
+  return res.data.access_token;
 };
 
 /**
@@ -69,7 +69,8 @@ http.interceptors.request.use(
       }
     }
 
-    if (options?.params?.ctx) {
+    // internal flags, never send them to the API (ctx can be null when called from the browser)
+    if (options?.params) {
       delete options.params.ctx;
       delete options.params.skipRefresh;
     }
