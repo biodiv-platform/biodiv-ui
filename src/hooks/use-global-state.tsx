@@ -97,6 +97,14 @@ export const GlobalStateProvider = ({ initialState, children }: GlobalStateProvi
     fetchSiteInfo();
   }, [initialState.languageId]);
 
+  // The server-rendered user can be empty or stale (CDN-cached pages), the cookie is the source of truth
+  useEffect(() => {
+    const cookieUser = getParsedUser();
+    if (cookieUser.id !== user.id) {
+      setUser(cookieUser);
+    }
+  }, []);
+
   useListener(() => {
     setUser(getParsedUser());
   }, [AUTHWALL.SUCCESS]);
