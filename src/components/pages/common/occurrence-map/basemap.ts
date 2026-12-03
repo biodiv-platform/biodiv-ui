@@ -89,10 +89,10 @@ const toIndiaStyle = (style) => {
 
 /**
  * GBIF's recommended citation for the occurrence download the GBIF data comes from
- * (64,752,522 records from 2,556 datasets, CC BY-NC 4.0)
+ * (55,924,716 records from 2,475 datasets, CC BY-NC 4.0)
  */
 const GBIF_ATTRIBUTION =
-  '<a href="https://doi.org/10.15468/dl.48c69g" target="_blank" rel="noopener noreferrer">' +
+  '<a href="https://doi.org/10.15468/dl.yw42n8" target="_blank" rel="noopener noreferrer">' +
   "GBIF occurrences</a>";
 
 const GBIF_ATTRIBUTION_SOURCE = "gbif-attribution";
