@@ -23,6 +23,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { customTheme } from "@/configs/theme";
 import { axGetActiveAnnouncement } from "@/services/utility.service";
 
+// Routes Cloudflare caches at the edge for all visitors, so their HTML must not depend on the user
+const CDN_CACHED_ROUTES = [
+  "/species/show/[speciesId]",
+  "/group/[groupName]/species/show/[speciesId]",
+  "/observation/show/[observationId]",
+  "/group/[groupName]/observation/show/[observationId]"
+];
+
 const AuthWall = dynamic(() => import("@components/@core/container/authwall"), {
   ssr: false
 });
@@ -184,7 +192,7 @@ MainApp.getInitialProps = async (appContext: AppContext) => {
 
   const aReq = absoluteUrl(appContext.ctx, appContext.router.asPath);
   const domain = aReq.hostname.split(".").slice(-2).join(".");
-  const user = getParsedUser(appContext.ctx);
+  const fullUser = getParsedUser(appContext.ctx);
   const languageId = SITE_CONFIG.LANG.LIST[appContext.ctx.locale]?.ID;
 
   const { currentGroup, groups } = await axGroupList(
@@ -194,6 +202,12 @@ MainApp.getInitialProps = async (appContext: AppContext) => {
   );
 
   const { data: announcement } = await axGetActiveAnnouncement();
+
+  // These props are serialized into the page HTML, so tokens must never be part of them.
+  // Pages cached at the CDN are rendered without a user; the browser fills it in from the cookie.
+  const { accessToken, refreshToken, ...publicUser } = fullUser;
+  const user =
+    appContext.ctx.req && CDN_CACHED_ROUTES.includes(appContext.router.pathname) ? {} : publicUser;
 
   return {
     pageProps,
