@@ -76,6 +76,24 @@ const ContentBox = ({ activity }: { activity: ShowActivityIbp }) => {
     case ACTIVITY_TYPE.TAXON_NAME_UPDATED:
       return <CommentRender html={activity?.activityIbp?.activityDescription} />;
 
+    case ACTIVITY_TYPE.TAXON_UPDATED:
+      // Batch upload: "Taxon updated : <name>" then one "Field: old --> new" per line
+      const changeLines = (activity?.activityIbp?.activityDescription || "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      return (
+        <Box>
+          {changeLines.map((line, index) => (
+            <Text key={index} as="p" lineHeight="tall">
+              {index === 0
+                ? line.replace(/^Taxon updated\s*:\s*/, "Name : ")
+                : line.replace(/^([^:]+):\s*/, "$1 : ").replace(/\s*-->\s*/, " → ")}
+            </Text>
+          ))}
+        </Box>
+      );
+
     default:
       return (
         <Box>

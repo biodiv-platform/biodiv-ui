@@ -27,6 +27,7 @@ import {
   LuArrowRight,
   LuChevronDown,
   LuChevronRight,
+  LuCircleAlert,
   LuCopyCheck,
   LuFileCheck,
   LuFilePlus,
@@ -84,7 +85,7 @@ const ACTION_BADGE: Record<string, { label: string; colorPalette: string; icon: 
   CREATE: { label: "Create", colorPalette: "green", icon: LuPlus },
   UPDATE: { label: "Update", colorPalette: "blue", icon: LuRefreshCw },
   NOOP: { label: "No change", colorPalette: "gray", icon: LuMinus },
-  ERROR: { label: "Error", colorPalette: "red", icon: LuMinus }
+  ERROR: { label: "Error", colorPalette: "red", icon: LuCircleAlert }
 };
 
 // Options for the editable action dropdown, keyed by the row's ORIGINAL
@@ -321,6 +322,48 @@ function getMainRowChanges(item: any): FieldChange[] {
 // A species page can only be created for rows that don't already have one.
 function canCreateSpecies(item: any): boolean {
   return !item["speciesId"] || item["speciesId"] === "CREATE";
+}
+
+// One-line colour key for the green / blue / red markers, shown above the list
+const COLOR_KEY: { action: string; meaning: string }[] = [
+  { action: "CREATE", meaning: "new, will be added" },
+  { action: "UPDATE", meaning: "exists, will be changed" },
+  { action: "ERROR", meaning: "cannot be uploaded, will be skipped" }
+];
+
+function ColorLegend() {
+  return (
+    <Flex
+      wrap="wrap"
+      align="center"
+      columnGap={5}
+      rowGap={2}
+      borderWidth="1px"
+      borderRadius="md"
+      bg="gray.50"
+      px={3}
+      py={2}
+      mb={3}
+      fontSize="sm"
+    >
+      <Text fontWeight="medium" color="gray.700">
+        Colour key:
+      </Text>
+      {COLOR_KEY.map(({ action, meaning }) => {
+        const { colorPalette, icon, label } = ACTION_BADGE[action];
+        return (
+          <HStack key={action} gap={1.5}>
+            <Badge colorPalette={colorPalette} variant="solid" size="xs" borderRadius="full" px={1.5}>
+              <Icon as={icon} boxSize={2.5} />
+            </Badge>
+            <Text color="gray.700">
+              <b>{label}</b> – {meaning}
+            </Text>
+          </HStack>
+        );
+      })}
+    </Flex>
+  );
 }
 
 function CountBubble({
@@ -1652,6 +1695,7 @@ export default function TaxonomyBatchUploadComponent() {
                   {selectAll ? "Undo select all" : "Create pages for all"}
                 </Button>
               </HStack>
+              <ColorLegend />
               <VStack align="stretch" gap={3}>
                 {uploadResult.slice(0, visibleCount).map((item, index) => (
                   <BatchRow

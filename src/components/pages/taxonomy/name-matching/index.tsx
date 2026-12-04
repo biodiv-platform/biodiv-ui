@@ -317,6 +317,16 @@ export default function NameMatchingComponent({ ranks }) {
   };
 
   // Wraps the export so a failure shows a message instead of silently doing nothing
+  // Accepted name(s) of a synonym match, from the backend's acceptedNames
+  // ([{ id, name }]); "" for a match that isn't a synonym
+  const acceptedNamesText = (match): string =>
+    Array.isArray(match?.acceptedNames)
+      ? match.acceptedNames
+          .map((a) => a?.name)
+          .filter(Boolean)
+          .join(", ")
+      : "";
+
   const importAsExcel = async () => {
     try {
       await buildAndDownloadExcel();
@@ -385,13 +395,15 @@ export default function NameMatchingComponent({ ranks }) {
                 ? [
                     { header: "MatchedRank", key: "MatchedRank" },
                     { header: "MatchedAcceptedId", key: "MatchedAcceptedId" },
+                    { header: "MatchedAcceptedName", key: "MatchedAcceptedName" },
                     { header: "TargetStatus", key: "TargetStatus" },
                     { header: "TargetPosition", key: "TargetPosition" },
                     { header: "TargetRank", key: "TargetRank" },
                     { header: "TargetAcceptedId", key: "TargetAcceptedId" },
                     // Batch upload (assignUpload) reads this sheet by column position
-                    // (0-based): NameAction is 14. Keep in step with GIVEN_NAME_ACTION_COL
-                    // in TaxonomyDefinitionServiceImpl.
+                    // (0-based): TargetStatus 11, TargetPosition 12, TargetRank 13,
+                    // TargetAcceptedId 14, NameAction 15. Keep in step with the GIVEN_*_COL
+                    // constants in TaxonomyDefinitionServiceImpl.
                     { header: "NameAction", key: "NameAction" }
                   ]
                 : [{ header: "TargetPosition", key: "TargetPosition" }])
@@ -403,7 +415,8 @@ export default function NameMatchingComponent({ ranks }) {
         ...(synonym
           ? [
               { header: "Rank", key: "Rank" },
-              { header: "AcceptedId", key: "AcceptedId" }
+              { header: "AcceptedId", key: "AcceptedId" },
+              { header: "AcceptedName", key: "AcceptedName" }
             ]
           : [])
       ];
@@ -443,12 +456,14 @@ export default function NameMatchingComponent({ ranks }) {
             row["MatchedAcceptedId"] = Array.isArray(name[1]["acceptedId"])
               ? name[1]["acceptedId"].join(",")
               : "";
+            row["MatchedAcceptedName"] = acceptedNamesText(name[1]);
           }
           if (synonym) {
             row["Rank"] = name[1]["rank"];
             row["AcceptedId"] = Array.isArray(name[1]["acceptedId"])
               ? name[1]["acceptedId"].join(",")
               : "";
+            row["AcceptedName"] = acceptedNamesText(name[1]);
           }
           row[cname ? "CommonNameId" : "TaxonConceptId"] = name[1]["id"];
           if (!cname) {
@@ -529,10 +544,10 @@ export default function NameMatchingComponent({ ranks }) {
               // to "create" — otherwise this threw and the whole export silently failed.
               const uploadIndex = Number(name[0].split("#")[2]) - 1;
               const givenName = finalResult.find((r) => r[4] === uploadIndex);
-              row["AcceptedId"] =
-                givenName && givenName[1] && getRowAction(givenName) !== "create"
-                  ? givenName[1]["id"] ?? ""
-                  : "";
+              const usesGivenName =
+                givenName && givenName[1] && getRowAction(givenName) !== "create";
+              row["AcceptedId"] = usesGivenName ? givenName[1]["id"] ?? "" : "";
+              row["AcceptedName"] = usesGivenName ? givenName[1]["name"] ?? "" : "";
             }
           }
           worksheet.addRow(row);
@@ -554,8 +569,11 @@ export default function NameMatchingComponent({ ranks }) {
     const a = document.createElement("a");
     a.href = url;
     a.download = "names.xlsx";
+    document.body.appendChild(a);
     a.click();
-    window.URL.revokeObjectURL(url);
+    a.remove();
+    // Revoke later: revoking right after click() can cancel the download in some browsers
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   };
 
   const columnMappingSubmit = async () => {

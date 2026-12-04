@@ -30,6 +30,66 @@ const ACTION_OPTIONS: { value: MatchAction; label: string }[] = [
 // Rows rendered at a time; large files can have thousands of names
 const PAGE_SIZE = 100;
 
+/**
+ * For a match that is a synonym: the accepted name(s) it points to. The backend adds
+ * them to the match as acceptedNames ({ id, name, rank, status, position }).
+ */
+const AcceptedNameInfo = ({ match, compact = false }: { match: any; compact?: boolean }) => {
+  const taxa: any[] = Array.isArray(match?.acceptedNames) ? match.acceptedNames : [];
+
+  if (match?.status !== "SYNONYM" || taxa.length === 0) return null;
+
+  return (
+    <Box
+      mt={compact ? 1 : 0}
+      mb={compact ? 0 : 3}
+      mx={compact ? 0 : 4}
+      px={3}
+      py={2}
+      borderLeftWidth="3px"
+      borderLeftColor="green.400"
+      bg={compact ? "transparent" : "white"}
+      borderRadius="sm"
+      fontSize="sm"
+    >
+      <Text as="span" color="gray.600" mr={2}>
+        {taxa.length > 1 ? "Accepted names:" : "Accepted name:"}
+      </Text>
+      {taxa.map((taxon, i) => (
+          <Box as="span" key={taxon?.id ?? i} display="inline-block" mr={4}>
+            {taxon?.name ? (
+              <>
+                <Text as="span" fontWeight="semibold">
+                  {taxon.name}
+                </Text>
+                {taxon.rank && (
+                  <Badge ml={2} size="sm">
+                    {taxon.rank}
+                  </Badge>
+                )}
+                {taxon.status && (
+                  <Badge ml={1} size="sm" colorPalette={TAXON_BADGE_COLORS[taxon.status]}>
+                    {taxon.status}
+                  </Badge>
+                )}
+                {taxon.position && (
+                  <Badge ml={1} size="sm" colorPalette={TAXON_BADGE_COLORS[taxon.position]}>
+                    {taxon.position}
+                  </Badge>
+                )}
+                <Text as="span" ml={2} color="gray.500">
+                  {`(ID ${taxon.id})`}
+                </Text>
+              </>
+            ) : (
+              <Text as="span" color="red.600">{`ID ${taxon?.id} (not found)`}</Text>
+            )}
+          </Box>
+        ))}
+    </Box>
+  );
+};
+
 const NameTable = ({
   finalResult,
   selectedColumn,
@@ -66,6 +126,9 @@ const NameTable = ({
 
   // Action column only shows when the parent passes both handlers (Given Names tab)
   const showAction = Boolean(getAction && onActionChange);
+
+  // Accepted name of synonym matches: Given Names and Synonyms tabs only
+  const showAccepted = !cname && !hierarchy;
 
   const getMatches = (item): any[] => uploadResult[item[4]]?.[1] ?? [];
 
@@ -201,6 +264,7 @@ const NameTable = ({
                           </Text>
                         )}
                       </Text>
+                      {showAccepted && <AcceptedNameInfo match={item[1]} />}
                       {item[1]?.hierarchy && (
                         <Box p={2} px={4} mb={4} className="white-box">
                           <Text maxWidth="100%">
@@ -250,6 +314,7 @@ const NameTable = ({
                               {"Selected"}
                             </Badge>
                           )}
+                          {showAccepted && <AcceptedNameInfo match={option} compact />}
                         </Box>
                       ))}
                     </Box>
