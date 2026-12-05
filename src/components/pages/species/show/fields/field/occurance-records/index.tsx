@@ -26,6 +26,28 @@ const NakshaMaplibreLayers: any = dynamic(
   }
 );
 
+/**
+ * MapLibre draws on a WebGL canvas whose drawing buffer is cleared after every frame, so the
+ * toPng() snapshot for the species PDF read the canvas as blank. naksha creates the map without a
+ * way to pass `preserveDrawingBuffer`, so turn it on here for canvases inside a
+ * `[data-capture-map]` box only. MapLibre adds its canvas to the container before it asks for the
+ * WebGL context, so `closest` finds the box.
+ */
+if (typeof window !== "undefined" && !(window as any).__preserveCaptureMapBuffer) {
+  (window as any).__preserveCaptureMapBuffer = true;
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (
+    this: HTMLCanvasElement,
+    type: string,
+    attributes?: any
+  ) {
+    if (type.startsWith("webgl") && this.closest?.("[data-capture-map]")) {
+      attributes = { ...(attributes || {}), preserveDrawingBuffer: true };
+    }
+    return getContext.call(this, type, attributes);
+  } as any;
+}
+
 interface OccuranceRecoardSpeciesFieldProps {
   valueCallback: (loaded: boolean) => void;
 }
@@ -109,6 +131,7 @@ const OccuranceRecoardSpeciesField = forwardRef(
     const MapContent = (
       <Box
         ref={mapContainerRef}
+        data-capture-map=""
         h="450px"
         overflow="hidden"
         position="relative"
