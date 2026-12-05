@@ -15,7 +15,7 @@ export default function DeveloperOptionsComponentPage() {
   };
 
   return (
-    <div className="container mt">
+    <div className="container mt" style={{ minHeight: "65vh" }}>
       <PageHeading mb={6}>👨‍💻 Developer Options</PageHeading>
 
       <Button colorPalette="red" onClick={handleOnIndexedDBDelete}>

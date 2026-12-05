@@ -64,11 +64,12 @@ const HorizontalBarChart = forwardRef(
 
       svg.select(".content").attr("transform", `translate(${ml},${mt})`);
 
-      const max = Math.max(...data.map((o) => o[countKey]));
+      const rawMax = Math.max(0, ...data.map((o) => o[countKey] || 0));
+      const max = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 1;
 
       const x = scaleLinear()
         .domain([0, max])
-        .range([0, ro.width - ml - mr]);
+        .range([0, Math.max(0, ro.width - ml - mr)]);
 
       if (!hideXAxis) {
         svg
@@ -96,10 +97,10 @@ const HorizontalBarChart = forwardRef(
         .selectAll("rect")
         .data(data)
         .join("rect")
-        .attr("x", x(0) + leftOffset)
-        .attr("y", (d) => y(d[titleKey]))
-        .attr("width", (d) => (d[countKey] ? x(d[countKey]) : 0))
-        .attr("height", y.bandwidth())
+        .attr("x", Math.max(0, (x(0) || 0) + leftOffset))
+        .attr("y", (d) => y(d[titleKey]) || 0)
+        .attr("width", (d) => Math.max(0, (d[countKey] ? x(d[countKey]) : 0) || 0))
+        .attr("height", Math.max(0, y.bandwidth() || 0))
         .attr("fill", barColor);
 
       svg
@@ -108,8 +109,8 @@ const HorizontalBarChart = forwardRef(
         .data(data)
         .join("text")
         .style("font-size", "10px")
-        .attr("y", (d) => y(d[titleKey]) + y.bandwidth() / 2 + 4)
-        .attr("x", (d) => x(d[countKey]) + 3 + leftOffset)
+        .attr("y", (d) => (y(d[titleKey]) || 0) + y.bandwidth() / 2 + 4)
+        .attr("x", (d) => Math.max(0, (x(d[countKey]) || 0) + 3 + leftOffset))
         .text((d) => (displayCountKey ? `${d[countKey]} ${countTitle || countKey}` : d[countKey]));
     }, [containerRef, ro?.width, h, data]);
 

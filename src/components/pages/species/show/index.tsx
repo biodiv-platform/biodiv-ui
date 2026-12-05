@@ -22,6 +22,7 @@ import { Reference } from "@interfaces/species";
 import { axGroupList } from "@services/app.service";
 import { axGetspeciesGroups } from "@services/observation.service";
 import {
+  axCheckSpeciesPermission,
   axCreateSpeciesReferences,
   axDeleteSpeciesReferences,
   axGetAllFieldsMeta,
@@ -47,10 +48,10 @@ import {
   DialogRoot
 } from "@/components/ui/dialog";
 import { toaster } from "@/components/ui/toaster";
-import { ResourceType } from "@/interfaces/custom";
+import { ResourceType, Role } from "@/interfaces/custom";
 import { axAddDownloadLog } from "@/services/user.service";
 import { axDownloadSpecies } from "@/services/utility.service";
-import { waitForAuth } from "@/utils/auth";
+import { hasAccess, waitForAuth } from "@/utils/auth";
 
 import { SpeciesActivity } from "./activity";
 import SpeciesCommonNamesContainer from "./common-names";
@@ -67,13 +68,30 @@ import TaxonEditModal from "./taxon-edit-modal";
 import { ReferenceListItem } from "./url-utils";
 import { SpeciesProvider } from "./use-species";
 
-export default function SpeciesShowPageComponent({
-  species: initialSpecies,
-  permissions,
-  licensesList
-}) {
-  console.debug("Species", initialSpecies, permissions);
-  const { languageId } = useGlobalState();
+export default function SpeciesShowPageComponent({ species: initialSpecies, licensesList }) {
+  console.debug("Species", initialSpecies);
+  const { languageId, user } = useGlobalState();
+  const [permissions, setPermissions] = useState({
+    isContributor: false,
+    isFollower: null,
+    isAdmin: false
+  });
+
+  // Fetched in the browser because the page HTML is cached at the CDN for all visitors
+  useEffect(() => {
+    if (!user?.id) {
+      setPermissions({ isContributor: false, isFollower: null, isAdmin: false });
+      return;
+    }
+    const isAdmin = hasAccess([Role.Admin]);
+    axCheckSpeciesPermission(null, initialSpecies.species.id).then(({ data }) =>
+      setPermissions({
+        isContributor: data.isContributor || isAdmin,
+        isFollower: data.isFollower || null,
+        isAdmin
+      })
+    );
+  }, [user?.id, initialSpecies.species.id]);
   const { open: isAddOpen, onOpen: onAddOpen, onClose: onAddClose } = useDisclosure();
   const { open: isEditOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
   const {
@@ -318,7 +336,10 @@ export default function SpeciesShowPageComponent({
     DOCUMENT_SOCIAL_PREVIEW: "documentSocialPreview"
   };
 
-  const simplifiedData = convertToSimpleStructure(species.fieldData);
+  const simplifiedData = useMemo(
+    () => convertToSimpleStructure(species.fieldData),
+    [species.fieldData]
+  );
 
   const downloadSpecies = async () => {
     await waitForAuth();
@@ -432,7 +453,10 @@ export default function SpeciesShowPageComponent({
             <SpeciesNavigation />
             <SpeciesSynonymsContainer />
             <SpeciesCommonNamesContainer />
-            <SpeciesFields observationsMap={observationsMap} />
+            <SpeciesFields
+              observationsMap={observationsMap}
+              temporalObservedRef={temporalObservedRef}
+            />
 
             <ToggleablePanel id="123" icon="📚" title="References">
               <Box margin={3}>
@@ -569,10 +593,7 @@ export default function SpeciesShowPageComponent({
             </ToggleablePanel>
           </GridItem>
           <GridItem colSpan={2}>
-            <SpeciesSidebar
-              temporalObservedRef={temporalObservedRef}
-              traitsPerMonthRef={traitsPerMonthRef}
-            />
+            <SpeciesSidebar traitsPerMonthRef={traitsPerMonthRef} />
           </GridItem>
         </Grid>
 

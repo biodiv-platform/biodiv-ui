@@ -11,18 +11,26 @@
 }
 
 html,
-body,
-#__next {
-  height: 100%;
+body {
+  min-height: 100%;
 }
 
 #__next {
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
 .content {
   flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+main#main,
+#main {
+  flex: 1 0 auto;
+  display: block;
 }
 
 .footer {

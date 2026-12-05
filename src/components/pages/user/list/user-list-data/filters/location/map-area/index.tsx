@@ -1,4 +1,5 @@
 import { Box } from "@chakra-ui/react";
+import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
 
 import {
@@ -8,7 +9,7 @@ import {
   AccordionRoot
 } from "@/components/ui/accordion";
 
-import MapDrawContainer from "./map-draw-container";
+const MapDrawContainer = dynamic(() => import("./map-draw-container"), { ssr: false });
 
 export default function MapAreaFilter() {
   const { t } = useTranslation();

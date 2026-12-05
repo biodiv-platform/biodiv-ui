@@ -1,13 +1,12 @@
 import { Box } from "@chakra-ui/react";
 import { useLocalRouter } from "@components/@core/local-link";
-import useGlobalState from "@hooks/use-global-state";
 import { ENDPOINT } from "@static/constants";
+import { getParsedUser } from "@utils/auth";
 import useTranslation from "next-translate/useTranslation";
 
 import { NakshaLayerUpload } from "./naksha-upload";
 
 export default function MapCreatePageComponent() {
-  const { user } = useGlobalState();
   const router = useLocalRouter();
   const { lang } = useTranslation();
 
@@ -23,7 +22,7 @@ export default function MapCreatePageComponent() {
         lang={lang}
         nakshaEndpoint={`${ENDPOINT.NAKSHA}/layer/upload`}
         callback={handleOnLayerUpload}
-        bearerToken={`Bearer ${user.accessToken}`}
+        bearerToken={`Bearer ${getParsedUser().accessToken}`}
       />
     </Box>
   );

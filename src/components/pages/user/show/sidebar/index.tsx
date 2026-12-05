@@ -40,11 +40,13 @@ export default function UserInfoSidebar({ user }: UserProfileProps) {
           </Text>
         </Box>
       </Flex>
-      <LocalLink href={`/user/edit/${user.id}`}>
-        <Button w="full" colorPalette="blue" mb={4} hidden={!canEdit}>
-          {t("user:edit_profile")}
-        </Button>
-      </LocalLink>
+      {canEdit && (
+        <LocalLink href={`/user/edit/${user.id}`} aria-label={t("user:edit_profile") || "Edit profile"}>
+          <Button w="full" colorPalette="blue" mb={4}>
+            {t("user:edit_profile")}
+          </Button>
+        </LocalLink>
+      )}
 
       {canDelete && <DeleteAccount userId={user.id} />}
     </div>

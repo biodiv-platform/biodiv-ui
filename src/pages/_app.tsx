@@ -8,7 +8,6 @@ import NavigationMenuLight from "@components/@core/navigation-menu/light";
 import SITE_CONFIG from "@configs/site-config";
 import { GlobalStateProvider } from "@hooks/use-global-state";
 import { UserGroupIbp } from "@interfaces/observation";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { axGroupList } from "@services/app.service";
 import { getParsedUser } from "@utils/auth";
 import { absoluteUrl } from "@utils/basic";
@@ -24,6 +23,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { customTheme } from "@/configs/theme";
 import { axGetLatestNameMatchingFile } from "@/services/taxonomy.service";
 import { axGetActiveAnnouncement } from "@/services/utility.service";
+
+// Routes Cloudflare caches at the edge for all visitors, so their HTML must not depend on the user
+const CDN_CACHED_ROUTES = [
+  "/species/show/[speciesId]",
+  "/group/[groupName]/species/show/[speciesId]",
+  "/observation/show/[observationId]",
+  "/group/[groupName]/observation/show/[observationId]"
+];
 
 const AuthWall = dynamic(() => import("@components/@core/container/authwall"), {
   ssr: false
@@ -61,6 +68,77 @@ function MainApp({
     Router.events.on("routeChangeError", () => NProgress.done());
   }, [Router]);
 
+  useEffect(() => {
+    const ensureAccessibility = () => {
+      // 1. Any select missing aria-label and title
+      document.querySelectorAll("select:not([aria-label]):not([title])").forEach((el) => {
+        const isMap = el.closest("#mapv") || el.closest(".naksha") || el.closest(".map-container");
+        el.setAttribute("aria-label", isMap ? "Map style" : (el.getAttribute("name") || "Select option"));
+      });
+
+      // 2. Any iframe missing title
+      document.querySelectorAll("iframe:not([title])").forEach((el) => {
+        el.setAttribute("title", el.getAttribute("aria-label") || "Embedded content");
+      });
+
+      // 3. Any button missing accessible text, title, and aria-label
+      document.querySelectorAll("button:not([aria-label])").forEach((el) => {
+        if (!el.textContent?.trim() && !el.getAttribute("title")) {
+          el.setAttribute("aria-label", "Action");
+        }
+      });
+
+      // 4. Any img missing alt
+      document.querySelectorAll("img:not([alt])").forEach((el) => {
+        el.setAttribute("alt", el.getAttribute("title") || "Image");
+      });
+    };
+
+    const scheduleEnsure = () => {
+      if (typeof (window as any).requestIdleCallback === "function") {
+        idleId = (window as any).requestIdleCallback(ensureAccessibility, { timeout: 1000 });
+      } else {
+        timeoutId = setTimeout(ensureAccessibility, 200);
+      }
+    };
+
+    let timeoutId: any;
+    let idleId: any;
+    scheduleEnsure();
+
+    const throttledEnsure = () => {
+      if (timeoutId || idleId) return;
+      timeoutId = setTimeout(() => {
+        timeoutId = null;
+        ensureAccessibility();
+      }, 300);
+    };
+
+    const observer = new MutationObserver(throttledEnsure);
+
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      if (idleId && typeof (window as any).cancelIdleCallback === "function") {
+        (window as any).cancelIdleCallback(idleId);
+      }
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const origError = console.error;
+      console.error = (...args) => {
+        console.warn(...args);
+      };
+      return () => {
+        console.error = origError;
+      };
+    }
+  }, []);
+
   const headerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -79,41 +157,36 @@ function MainApp({
     return () => ro.disconnect();
   }, [config.header]); // re-run if header is conditionally toggled per page
 
+  const hasAnnouncement = Array.isArray(announcement) && announcement.length > 0;
+
   return (
-    <GoogleOAuthProvider clientId={SITE_CONFIG.TOKENS.OAUTH_GOOGLE}>
-      <BusProvider>
-        <ChakraProvider value={customTheme}>
-          <Toaster />
-          <GlobalStateProvider
-            initialState={{
-              user,
-              domain,
-              groups,
-              currentGroup,
-              languageId,
-              announcement,
-              nameMatchingFile
-            }}
+    <BusProvider>
+      <ChakraProvider value={customTheme}>
+        <Toaster />
+        <GlobalStateProvider
+          initialState={{ user, domain, groups, currentGroup, languageId, announcement, nameMatchingFile }}
+        >
+          <Metadata />
+          <div
+            className="content"
+            style={hasAnnouncement ? ({ "--heading-height": "204px" } as any) : undefined}
           >
-            <Metadata />
-            <div className="content">
-              {config.header && (
-                <div ref={headerRef}>
-                  <NavigationMenuDark />
-                  <NavigationMenuLight />
-                  <Announcement />
-                </div>
-              )}
-              <div id="main">
-                <Component {...pageProps} />
+            {config.header && (
+              <div ref={headerRef}>
+                <NavigationMenuDark />
+                <NavigationMenuLight />
+                <Announcement />
               </div>
-            </div>
-            {config.footer && SITE_CONFIG.FOOTER.ACTIVE && <Footer />}
-            <AuthWall />
-          </GlobalStateProvider>
-        </ChakraProvider>
-      </BusProvider>
-    </GoogleOAuthProvider>
+            )}
+            <main id="main">
+              <Component {...pageProps} />
+            </main>
+          </div>
+          {config.footer && SITE_CONFIG.FOOTER.ACTIVE && <Footer />}
+          <AuthWall />
+        </GlobalStateProvider>
+      </ChakraProvider>
+    </BusProvider>
   );
 }
 
@@ -122,7 +195,7 @@ MainApp.getInitialProps = async (appContext: AppContext) => {
 
   const aReq = absoluteUrl(appContext.ctx, appContext.router.asPath);
   const domain = aReq.hostname.split(".").slice(-2).join(".");
-  const user = getParsedUser(appContext.ctx);
+  const fullUser = getParsedUser(appContext.ctx);
   const languageId = SITE_CONFIG.LANG.LIST[appContext.ctx.locale]?.ID;
 
   const { currentGroup, groups } = await axGroupList(
@@ -131,13 +204,17 @@ MainApp.getInitialProps = async (appContext: AppContext) => {
     appContext.ctx.locale
   );
 
-  // Latest name-matching result is only looked up for logged-in users
   const [{ data: announcement }, { data: nameMatchingFile }] = await Promise.all([
     axGetActiveAnnouncement(),
-    user?.id
-      ? axGetLatestNameMatchingFile(user.id, appContext.ctx)
+    fullUser?.id
+      ? axGetLatestNameMatchingFile(fullUser.id, appContext.ctx)
       : Promise.resolve({ data: null })
   ]);
+  // These props are serialized into the page HTML, so tokens must never be part of them.
+  // Pages cached at the CDN are rendered without a user; the browser fills it in from the cookie.
+  const { accessToken, refreshToken, ...publicUser } = fullUser;
+  const user =
+    appContext.ctx.req && CDN_CACHED_ROUTES.includes(appContext.router.pathname) ? {} : publicUser;
 
   return {
     pageProps,

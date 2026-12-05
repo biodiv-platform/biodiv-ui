@@ -1,4 +1,4 @@
-import { Box, Button, Center, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Flex, Heading, Text, VisuallyHidden } from "@chakra-ui/react";
 import BlurBox from "@components/@core/blur-box";
 import { RESOURCE_SIZE } from "@static/constants";
 import { getResourceThumbnail, RESOURCE_CTX } from "@utils/media";
@@ -6,19 +6,39 @@ import useTranslation from "next-translate/useTranslation";
 import { useMemo } from "react";
 import { LuArrowRight } from "react-icons/lu";
 
-const ReadMore = ({ resource, readMoreButtonText, readMoreUIType /*mini*/ }) => {
+const ReadMore = ({ resource, readMoreButtonText, readMoreUIType, isActive = true }) => {
+  const linkContext = resource.title || "details";
   return (
     <Box textAlign="right">
       {resource.moreLinks && readMoreUIType === "button" ? (
-        <Button colorPalette="teal" variant="solid" size="lg" fontSize="xl" asChild>
-          <a href={resource.moreLinks}>
-            {readMoreButtonText} <LuArrowRight />
+        <Button
+          bg="teal.700"
+          color="white"
+          _hover={{ bg: "teal.800" }}
+          variant="solid"
+          size="lg"
+          fontSize="xl"
+          tabIndex={isActive ? 0 : -1}
+          asChild
+        >
+          <a
+            href={resource.moreLinks}
+            tabIndex={isActive ? 0 : -1}
+            aria-label={`${readMoreButtonText}: ${linkContext}`}
+          >
+            {readMoreButtonText}
+            <VisuallyHidden>: {linkContext}</VisuallyHidden> <LuArrowRight />
           </a>
         </Button>
       ) : (
-        <a href={resource.moreLinks}>
+        <a
+          href={resource.moreLinks}
+          tabIndex={isActive ? 0 : -1}
+          aria-label={`${readMoreButtonText}: ${linkContext}`}
+        >
           <Flex alignItems="center" justifyContent="flex-end">
-            {readMoreButtonText} <LuArrowRight />
+            {readMoreButtonText}
+            <VisuallyHidden>: {linkContext}</VisuallyHidden> <LuArrowRight />
           </Flex>
         </a>
       )}
@@ -26,7 +46,7 @@ const ReadMore = ({ resource, readMoreButtonText, readMoreUIType /*mini*/ }) => 
   );
 };
 
-export default function Sidebar({ resource, mini = false }) {
+export default function Sidebar({ resource, mini = false, isActive = true }: any) {
   const { t } = useTranslation();
 
   const readMoreButtonText =
@@ -72,7 +92,7 @@ export default function Sidebar({ resource, mini = false }) {
               resource={resource}
               readMoreButtonText={readMoreButtonText}
               readMoreUIType={readMoreUIType}
-              //mini={mini}
+              isActive={isActive}
             />
           )}
         </Box>

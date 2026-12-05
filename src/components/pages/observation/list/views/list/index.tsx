@@ -19,8 +19,8 @@ export default function ListView({ no }) {
         loader={<ObservationLoading key={0} />}
         scrollableTarget="items-container"
       >
-        {observationData?.l.map((o) => (
-          <Container key={o.observationId} o={o} />
+        {observationData?.l.map((o, index) => (
+          <Container key={o.observationId} o={o} priority={index === 0} />
         ))}
       </InfiniteScroll>
       {observationData?.l && observationData.l.length > 0 && observationData.hasMore && (

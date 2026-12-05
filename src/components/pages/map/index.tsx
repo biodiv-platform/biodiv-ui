@@ -1,11 +1,10 @@
 import { Box } from "@chakra-ui/react";
 import ExternalBlueLink from "@components/@core/blue-link/external";
 import SITE_CONFIG from "@configs/site-config";
-import useGlobalState from "@hooks/use-global-state";
 import { Role } from "@interfaces/custom";
 import { axGetObservationMapData } from "@services/observation.service";
 import { ENDPOINT, isBrowser, mapStyles } from "@static/constants";
-import { hasAccess } from "@utils/auth";
+import { getParsedUser, hasAccess } from "@utils/auth";
 import { getMapCenter } from "@utils/location";
 import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
@@ -26,7 +25,6 @@ const defaultViewState = getMapCenter(3.5);
 
 export default function MapPageComponent({ defaultLayers }) {
   const { t, lang } = useTranslation();
-  const { user } = useGlobalState();
   const isAdmin = hasAccess([Role.Admin]);
   const [selectedLayers, setSelectedLayers] = useState(defaultLayers);
 
@@ -69,6 +67,38 @@ export default function MapPageComponent({ defaultLayers }) {
     }
   }, [selectedLayers]);
 
+  useEffect(() => {
+    if (!isBrowser) return;
+
+    const fixAccessibility = () => {
+      document.querySelectorAll("img:not([alt])").forEach((img) => {
+        img.setAttribute("alt", "Map layer thumbnail");
+      });
+      document
+        .querySelectorAll("input[type='checkbox']:not([aria-label])")
+        .forEach((input) => {
+          const name = input.getAttribute("name") || "Map layer";
+          input.setAttribute("aria-label", name);
+        });
+    };
+
+    let timeoutId: any;
+    const throttledFix = () => {
+      if (timeoutId) return;
+      timeoutId = setTimeout(() => {
+        timeoutId = null;
+        fixAccessibility();
+      }, 250);
+    };
+
+    const observer = new MutationObserver(throttledFix);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      observer.disconnect();
+    };
+  }, []);
+
   return (
     <Box height="calc(100vh - var(--heading-height))" overflow="hidden" position="relative">
       <NakshaMaplibreLayers
@@ -78,7 +108,7 @@ export default function MapPageComponent({ defaultLayers }) {
         showToC={true}
         selectedLayers={defaultLayers}
         onSelectedLayersChange={setSelectedLayers}
-        nakshaEndpointToken={`Bearer ${user.accessToken}`}
+        nakshaEndpointToken={`Bearer ${getParsedUser().accessToken}`}
         mapStyles={mapStyles}
         nakshaApiEndpoint={ENDPOINT.NAKSHA}
         onLayerDownload={handleOnDownload}

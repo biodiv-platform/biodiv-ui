@@ -67,7 +67,12 @@ const SpeciesGroups = ({ observationData, filter }) => {
     <Box className="white-box">
       <BoxHeading styles={{ display: "flex", justifyContent: "space-between" }}>
         📊 {t("observation:list.chart.sgroup")}
-        <Button onClick={handleDownload} variant="ghost" colorPalette="blue">
+        <Button
+          onClick={handleDownload}
+          variant="ghost"
+          colorPalette="blue"
+          aria-label="Download species groups chart"
+        >
           <DownloadIcon />
         </Button>
       </BoxHeading>

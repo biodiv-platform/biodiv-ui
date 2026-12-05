@@ -19,7 +19,7 @@ export default function PageShowPageComponent({ page }: PageShowPageComponentPro
 
       <div className="container">
         <SimpleGrid columns={{ md: 7 }} gap={{ base: 0, md: 8 }}>
-          <GridItem colSpan={{ md: 5 }}>
+          <GridItem colSpan={{ md: 5 }} minW={0}>
             <Content html={page.content} />
             {page.allowComments && (
               <Activity
@@ -29,7 +29,7 @@ export default function PageShowPageComponent({ page }: PageShowPageComponentPro
               />
             )}
           </GridItem>
-          <GridItem colSpan={{ md: 2 }} pt={6}>
+          <GridItem colSpan={{ md: 2 }} pt={6} minW={0}>
             <PagesSidebar />
           </GridItem>
         </SimpleGrid>

@@ -1,8 +1,9 @@
 import { Box } from "@chakra-ui/react";
 import useOnlineStatus from "@rehooks/online-status";
+import dynamic from "next/dynamic";
 import LazyLoad from "react-lazyload";
 
-import Map from "./map";
+const Map = dynamic(() => import("./map"), { ssr: false });
 
 export default function MapContainer() {
   const isOnline = useOnlineStatus();

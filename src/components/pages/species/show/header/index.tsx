@@ -132,6 +132,7 @@ function SpeciesHeader({ downloadSpecies }) {
             m={-2}
             src={getLocalIcon(species.speciesGroup?.name)}
             title={species.speciesGroup?.name}
+            alt={species.speciesGroup?.name || "Species group"}
           />
         </Box>
 

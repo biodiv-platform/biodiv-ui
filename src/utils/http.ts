@@ -24,7 +24,7 @@ const axRenewToken = async (refreshToken: string) => {
     params: { refreshToken }
   });
   setCookies(res.data);
-  return res.data.accessToken;
+  return res.data.access_token;
 };
 
 /**
@@ -35,9 +35,15 @@ const axRenewToken = async (refreshToken: string) => {
 export const getBearerToken = async (ctx?) => {
   try {
     const user = getParsedUser(ctx);
+    if (!user?.accessToken && !user?.refreshToken) {
+      return false;
+    }
     const isExpired = isTokenExpired(user.exp);
+    if (isExpired && !user.refreshToken) {
+      return false;
+    }
     const finalToken = isExpired ? await axRenewToken(user.refreshToken) : user.accessToken;
-    return `Bearer ${finalToken}`;
+    return finalToken ? `Bearer ${finalToken}` : false;
   } catch (e) {
     return false;
   }
@@ -63,7 +69,8 @@ http.interceptors.request.use(
       }
     }
 
-    if (options?.params?.ctx) {
+    // internal flags, never send them to the API (ctx can be null when called from the browser)
+    if (options?.params) {
       delete options.params.ctx;
       delete options.params.skipRefresh;
     }

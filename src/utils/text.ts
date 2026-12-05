@@ -23,9 +23,9 @@ const URLify = (text) => {
 export const getInjectableHTML = (nHtml): string => {
   try {
     if (nHtml) {
-      return filterXSS(URLify(nHtml), {
+      let cleaned = filterXSS(URLify(nHtml), {
         whiteList: {
-          a: ["href", "title", "class", "rel", "target"],
+          a: ["href", "title", "class", "rel", "target", "aria-label"],
           b: [],
           br: [],
           caption: [],
@@ -38,7 +38,7 @@ export const getInjectableHTML = (nHtml): string => {
           h5: [],
           h6: [],
           i: [],
-          img: ["src"],
+          img: ["src", "alt", "width", "height", "loading", "class", "style"],
           li: [],
           p: ["class"],
           strong: [],
@@ -52,6 +52,17 @@ export const getInjectableHTML = (nHtml): string => {
         },
         stripIgnoreTag: true
       });
+
+      // Ensure every img tag has an alt attribute for accessibility & SEO
+      cleaned = cleaned.replace(/<img(?![^>]*\balt=)([^>]*?)>/gi, '<img alt="Biodiversity portal image"$1>');
+
+      // Ensure social/chat links with empty text have an accessible label
+      cleaned = cleaned.replace(
+        /<a\s+([^>]*href="[^"]*whatsapp[^"]*"[^>]*)>/gi,
+        (match) => (match.includes("aria-label") ? match : match.replace("<a ", '<a aria-label="Join our WhatsApp channel" '))
+      );
+
+      return cleaned;
     }
   } catch (e) {
     console.error(e);

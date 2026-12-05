@@ -1,4 +1,4 @@
-import { Input, Textarea } from "@chakra-ui/react";
+import { Box, Input, Textarea } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef } from "react";
 import { useController } from "react-hook-form";
 
@@ -68,12 +68,13 @@ export const TextBoxField = ({
       invalid={!!fieldState.error}
       mb={mb}
       hidden={hidden}
-      htmlFor={name}
+      htmlFor={id || name}
+      label={showLabel ? label : undefined}
       required={isRequired}
       errorText={fieldState?.error?.message}
+      helperText={helperText}
       {...props}
     >
-      {showLabel && <Field label={label} required={isRequired} />}
       <InputComponent
         id={id || name}
         placeholder={placeholder}
@@ -81,6 +82,7 @@ export const TextBoxField = ({
         maxLength={maxLength}
         disabled={disabled}
         autoComplete={autoComplete}
+        aria-label={!showLabel ? label : undefined}
         resize="none"
         overflow="hidden"
         rows={1}
@@ -108,10 +110,15 @@ export const TextBoxField = ({
         }
       />
       {maxLength && field.value && (
-        <Field color="gray.600" helperText={`${field.value.length}/${maxLength}`} />
+        <Box color="gray.600" fontSize="xs" mt={1}>
+          {`${field.value.length}/${maxLength}`}
+        </Box>
       )}
-      {hint && <Field color="gray.600" helperText={hint}></Field>}
-      {helperText && <Field helperText={helperText} />}
+      {hint && (
+        <Box color="gray.600" fontSize="xs" mt={1}>
+          {hint}
+        </Box>
+      )}
     </Field>
   );
 };
