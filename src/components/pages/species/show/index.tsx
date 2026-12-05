@@ -349,79 +349,78 @@ export default function SpeciesShowPageComponent({ species: initialSpecies, lice
       duration: Infinity,
       closable: false
     });
-    if (temporalObservedRef.current && traitsPerMonthRef.current && observationsMap.current) {
-      const chartBase64 = await temporalObservedRef.current.base64();
-      const traitsBase64 = await traitsPerMonthRef.current.base64();
-      const mapBase64 = await observationsMap.current.captureMapAsBase64();
+    // a chart that isn't on the page (no data yet, or not scrolled into view) is left out of the
+    // PDF rather than stopping it
+    const chartBase64 = await temporalObservedRef.current?.base64?.();
+    const traitsBase64 = await traitsPerMonthRef.current?.base64?.();
+    const mapBase64 = await observationsMap.current?.captureMapAsBase64?.();
 
-      const { success, data } = await axDownloadSpecies({
-        url: SITE_CONFIG.SITE.URL,
-        languageId: languageId,
-        title: species?.taxonomyDefinition?.italicisedForm,
-        speciesGroup: species.speciesGroup?.name,
-        badge: species.taxonomyDefinition.status,
-        synonyms: species.taxonomicNames.synonyms.map((obj) => obj.italicisedForm),
-        taxonomy: species.breadCrumbs,
-        commonNames: languagesData,
-        conceptNames: species.fieldData.map((obj) => obj.parentField.header),
-        fieldData: simplifiedData,
-        references:
-          fieldsRender?.reduce((acc, [key, values]) => {
-            acc[key] = values?.map((obj) => obj[0]);
-            return acc;
-          }, {}) || {},
-        chartImage: chartBase64,
-        traitsChart: traitsBase64,
-        observationMap: mapBase64,
-        resourceData:
-          species?.resourceData
-            ?.filter((r) => r.resource.type !== ResourceType.Icon)
-            .map((obj) => "/" + RESOURCE_CTX_MAP[obj.resource.context] + obj.resource.fileName) ||
-          [],
-        documentMetaList: species.documentMetaList.map((obj) => ({
-          id: obj.id,
-          title: obj.title,
-          user: obj.author.name,
-          pic: obj.author.profilePic
-        })),
-        commonReferences: commonReferences.map((obj) => obj.title)
+    const { success, data } = await axDownloadSpecies({
+      url: SITE_CONFIG.SITE.URL,
+      languageId: languageId,
+      title: species?.taxonomyDefinition?.italicisedForm,
+      speciesGroup: species.speciesGroup?.name,
+      badge: species.taxonomyDefinition.status,
+      synonyms: species.taxonomicNames.synonyms.map((obj) => obj.italicisedForm),
+      taxonomy: species.breadCrumbs,
+      commonNames: languagesData,
+      conceptNames: species.fieldData.map((obj) => obj.parentField.header),
+      fieldData: simplifiedData,
+      references:
+        fieldsRender?.reduce((acc, [key, values]) => {
+          acc[key] = values?.map((obj) => obj[0]);
+          return acc;
+        }, {}) || {},
+      chartImage: chartBase64,
+      traitsChart: traitsBase64,
+      observationMap: mapBase64,
+      resourceData:
+        species?.resourceData
+          ?.filter((r) => r.resource.type !== ResourceType.Icon)
+          .map((obj) => "/" + RESOURCE_CTX_MAP[obj.resource.context] + obj.resource.fileName) || [],
+      documentMetaList: species.documentMetaList.map((obj) => ({
+        id: obj.id,
+        title: obj.title,
+        user: obj.author.name,
+        pic: obj.author.profilePic
+      })),
+      commonReferences: commonReferences.map((obj) => obj.title)
+    });
+
+    if (success) {
+      toaster.update(toastId, {
+        type: "success",
+        title: "PDF Generated!",
+        duration: 5000,
+        closable: true
       });
+      if (data instanceof Blob) {
+        const url = window.URL.createObjectURL(data);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${species?.taxonomyDefinition?.name}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
 
-      if (success) {
-        toaster.update(toastId, {
-          type: "success",
-          title: "PDF Generated!",
-          duration: 5000,
-          closable: true
-        });
-        if (data instanceof Blob) {
-          const url = window.URL.createObjectURL(data);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${species?.taxonomyDefinition?.name}.pdf`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
-
-          const payload = {
-            filePath: "",
-            filterUrl: window.location.href,
-            status: "success",
-            fileType: "pdf",
-            sourcetype: "Species",
-            notes: species?.taxonomyDefinition?.name
-          };
-          axAddDownloadLog(payload);
-        }
-      } else {
-        toaster.update(toastId, {
-          type: "error",
-          title: "PDF Generation Failed",
-          duration: 5000,
-          closable: true
-        });
+        const payload = {
+          filePath: "",
+          filterUrl: window.location.href,
+          status: "success",
+          fileType: "pdf",
+          sourcetype: "Species",
+          notes: species?.taxonomyDefinition?.name
+        };
+        axAddDownloadLog(payload);
       }
+    } else {
+      toaster.update(toastId, {
+        type: "error",
+        title: "PDF Generation Failed",
+        duration: 5000,
+        closable: true
+      });
     }
   };
 

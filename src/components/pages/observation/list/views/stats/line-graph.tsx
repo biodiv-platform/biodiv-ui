@@ -24,10 +24,12 @@ interface HorizontalBarChartProps {
 
   barPadding?: number;
   leftOffset?: number;
+  /** gets the chart's methods; next/dynamic does not pass `ref` on to the chart */
+  handleRef?: any;
 }
 
 const LineGraph = forwardRef(function LineGraph(
-  { h = 2000, mt = 30, mr = 60, mb = 50, ml = 60, data }: HorizontalBarChartProps,
+  { h = 2000, mt = 30, mr = 60, mb = 50, ml = 60, data, handleRef }: HorizontalBarChartProps,
   ref
 ) {
   const containerRef = useRef(null);
@@ -49,7 +51,7 @@ const LineGraph = forwardRef(function LineGraph(
   const tipHelpers = tooltipHelpers(tip, TraitsTooltipRenderer, 10, -50);
   const isSmall = useBreakpointValue({ base: true, md: false });
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(handleRef || ref, () => ({
     downloadChart() {
       handleDownloadPng();
     },

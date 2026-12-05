@@ -240,7 +240,7 @@ const TemporalObservedOn = forwardRef(
             </HStack>
           </Flex>
           {data.length ? (
-            <StackedColumnChart data={data} ref={chartRef} />
+            <StackedColumnChart data={data} handleRef={chartRef} />
           ) : (
             <Text color="gray.600">No dated observations from this source</Text>
           )}
@@ -268,7 +268,7 @@ const TemporalObservedOn = forwardRef(
             </Box>
           )}
           <div ref={chartContainerRef}>
-            <StackedHorizontalChart data={data} ref={chartRef} isStacked={true} />
+            <StackedHorizontalChart data={data} handleRef={chartRef} isStacked={true} />
           </div>
         </Box>
       </Box>

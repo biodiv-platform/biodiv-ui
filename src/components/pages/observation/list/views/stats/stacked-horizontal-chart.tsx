@@ -22,6 +22,8 @@ interface HorizontalBarChartProps {
 
   data: any[];
   isStacked: boolean;
+  /** gets the chart's methods; next/dynamic does not pass `ref` on to the chart */
+  handleRef?: any;
 }
 
 const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
@@ -34,7 +36,8 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
     data,
     isStacked,
     barPadding = 0.2,
-    leftOffset = 0
+    leftOffset = 0,
+    handleRef
   }: HorizontalBarChartProps,
   ref
 ) {
@@ -42,7 +45,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
   const svgRef = useRef(null);
   const ro = useResizeObserver(containerRef);
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(handleRef || ref, () => ({
     downloadChart() {
       handleDownloadPng();
     },

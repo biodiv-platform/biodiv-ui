@@ -16,6 +16,8 @@ interface MonthYearRow {
 interface StackedColumnChartProps {
   data: MonthYearRow[];
   h?: number;
+  /** gets the chart's methods; next/dynamic does not pass `ref` on to the chart */
+  handleRef?: any;
 }
 
 const MARGIN = { top: 16, right: 8, bottom: 32, left: 64 };
@@ -27,7 +29,7 @@ const formatTick = new Intl.NumberFormat("en", { notation: "compact" }).format;
  * below show a single year (with its counts on the columns) and "All" stacks them again
  */
 const StackedColumnChart = forwardRef(function StackedColumnChart(
-  { data, h = 320 }: StackedColumnChartProps,
+  { data, h = 320, handleRef }: StackedColumnChartProps,
   ref
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,7 +85,7 @@ const StackedColumnChart = forwardRef(function StackedColumnChart(
     }
   };
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(handleRef || ref, () => ({
     downloadChart: () => downloadPng(),
     getBase64: () => getBase64PNG()
   }));
