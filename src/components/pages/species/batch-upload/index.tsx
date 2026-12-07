@@ -8,6 +8,7 @@ import {
   Link,
   List,
   Progress,
+  SimpleGrid,
   Spinner,
   Table,
   Tabs,
@@ -18,6 +19,7 @@ import BlueLink from "@components/@core/blue-link";
 import ExternalBlueLink from "@components/@core/blue-link/external";
 import LocalLink from "@components/@core/local-link";
 import MyUploads from "@components/pages/observation/create/form/uploader/my-uploads";
+import { getImageThumb } from "@components/pages/observation/create/form/uploader/observation-resources/resource-card";
 import useObservationCreate, {
   ObservationCreateProvider
 } from "@components/pages/observation/create/form/uploader/use-observation-resources";
@@ -26,11 +28,13 @@ import SITE_CONFIG from "@configs/site-config";
 import useGlobalState from "@hooks/use-global-state";
 import { AssetStatus } from "@interfaces/custom";
 import { axPreviewSpeciesBatch, axUploadSpeciesBatch } from "@services/species.service";
+import { getFallbackByMIME } from "@utils/media";
 import notification from "@utils/notification";
 import ExcelJS from "exceljs";
 import useTranslation from "next-translate/useTranslation";
 import { useCallback, useMemo, useState } from "react";
 
+import { ImageWithFallback } from "@/components/@core/image-with-fallback";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -192,7 +196,16 @@ const InfoRow = ({ title, children }) => (
 );
 
 /** Everything one sheet row will add: messages, species fields, contribution, references */
-const RowDetails = ({ item, nested = false }: { item: PreviewRow; nested?: boolean }) => (
+const RowDetails = ({
+  item,
+  nested = false,
+  thumbOf
+}: {
+  item: PreviewRow;
+  nested?: boolean;
+  /** Thumbnail URL of a media file, from its My Uploads entry */
+  thumbOf: (media: PreviewMedia) => string | undefined;
+}) => (
   <Box ml={nested ? 0 : 8}>
     {item.errors.length > 0 && (
       <Alert bg="red.500" color="white" mt={3}>
@@ -284,20 +297,43 @@ const RowDetails = ({ item, nested = false }: { item: PreviewRow; nested?: boole
         <Heading fontSize="medium" m={2}>
           🖼️ Media (added to the gallery)
         </Heading>
-        <Box ml={8}>
-          <Table.Root size="sm" unstyled>
-            <Table.Body>
-              {item.media?.map((m, i) => (
-                <InfoRow key={`${m.path}-${i}`} title={m.name}>
-                  <Text as="span" color="gray.600" fontSize="sm">
-                    {(m.type || "").split("/")[0] || "—"} · License: {m.licenseName || "—"} ·
-                    Contributor: {m.contributor || "—"}
-                  </Text>
-                </InfoRow>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </Box>
+        <SimpleGrid ml={8} mr={2} columns={[2, 3, 4, 6]} gap={3}>
+          {item.media?.map((m, i) => (
+            <Box
+              key={`${m.path}-${i}`}
+              borderWidth="1px"
+              borderColor="gray.200"
+              borderRadius="md"
+              overflow="hidden"
+              bg="white"
+            >
+              <Box
+                asChild
+                display="block"
+                aspectRatio={1}
+                bg="gray.100"
+                title={`${m.name} (open full size)`}
+              >
+                <a href={thumbOf(m)} target="_blank" rel="noreferrer">
+                  <ImageWithFallback
+                    boxSize="full"
+                    objectFit="cover"
+                    src={thumbOf(m)}
+                    fallbackSrc={getFallbackByMIME(m.type)}
+                    alt={m.name}
+                  />
+                </a>
+              </Box>
+              <Box p={2} fontSize="xs" color="gray.600">
+                <Text fontWeight="semibold" color="gray.800" truncate title={m.name}>
+                  {m.name}
+                </Text>
+                <Text truncate>License: {m.licenseName || "—"}</Text>
+                <Text truncate>Contributor: {m.contributor || "—"}</Text>
+              </Box>
+            </Box>
+          ))}
+        </SimpleGrid>
       </>
     )}
 
@@ -351,6 +387,15 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
   const [tab, setTab] = useState("sheet");
   // My Uploads paths saved to a page by this session: they have moved out of My Uploads
   const [usedPaths, setUsedPaths] = useState<Set<string>>(new Set());
+
+  // Thumbnails for the preview: the My Uploads entry of each previewed file
+  const thumbOf = useCallback(
+    (media: PreviewMedia) => {
+      const asset = (assets ?? []).find((a) => a.path === media.path);
+      return asset ? getImageThumb(asset, user?.id) : undefined;
+    },
+    [assets, user?.id]
+  );
 
   // My Uploads by file name (newest first, as the list is sorted), for the Media column
   const assetsByName = useMemo(() => {
@@ -942,7 +987,9 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
                           </Badge>
                         )}
 
-                        {isOpen && items.length === 1 && <RowDetails item={first} />}
+                        {isOpen && items.length === 1 && (
+                          <RowDetails item={first} thumbOf={thumbOf} />
+                        )}
                         {isOpen &&
                           items.length > 1 &&
                           items.map((item) => (
@@ -955,7 +1002,7 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
                               >
                                 🌐 {item.languageName || item.languageId || "Language not found"}
                               </Heading>
-                              <RowDetails item={item} nested />
+                              <RowDetails item={item} nested thumbOf={thumbOf} />
                             </Box>
                           ))}
                       </Box>
