@@ -1,8 +1,9 @@
 import { Button } from "@chakra-ui/react";
-import { axGetTaxonDetails, axGetTaxonRanks } from "@services/taxonomy.service";
+import { axGetTaxonRanks } from "@services/taxonomy.service";
 import useTranslation from "next-translate/useTranslation";
 import { useEffect, useState } from "react";
 
+import { Alert } from "@/components/ui/alert";
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -12,7 +13,7 @@ import {
   DialogRoot
 } from "@/components/ui/dialog";
 
-import useTaxonFilter, { TaxonFilterContext } from "../../use-taxon";
+import useTaxonFilter, { TaxonFilterContext, useModalTaxonLoader } from "../../use-taxon";
 import { TaxonModalTabs } from "./tabs";
 
 interface TaxonShowModalProps {
@@ -29,17 +30,15 @@ export default function TaxonShowModal({
 
   const isStandalone = propTaxonId !== undefined || propOnClose !== undefined;
 
-  const [modalTaxon, setModalTaxonI] = useState<any>();
   const [taxonRanks, setTaxonRanks] = useState<any[]>([]);
+
+  // the list page's provider loads the taxon itself, so only load here when standalone
+  const standaloneTaxon = useModalTaxonLoader(isStandalone ? propTaxonId : undefined);
+  const modalTaxonStatus = isStandalone ? standaloneTaxon.status : context.modalTaxonStatus;
+  const reloadModalTaxon = isStandalone ? standaloneTaxon.reload : context.reloadModalTaxon;
 
   useEffect(() => {
     if (isStandalone && propTaxonId != null) {
-      axGetTaxonDetails(propTaxonId).then(({ success, data }) => {
-        if (success && data) {
-          const { taxonomyDefinition, ...extra } = data;
-          setModalTaxonI({ ...taxonomyDefinition, ...extra });
-        }
-      });
       axGetTaxonRanks().then(({ success, data }) => {
         if (success && Array.isArray(data)) {
           setTaxonRanks(data.map((r) => ({ ...r, value: r.name, label: r.name })));
@@ -55,7 +54,8 @@ export default function TaxonShowModal({
       taxonomyDefinition: undefined
     };
     if (data) {
-      setModalTaxonI(data);
+      standaloneTaxon.setModalTaxon(data);
+      standaloneTaxon.setStatus("ready");
     }
   };
 
@@ -92,6 +92,20 @@ export default function TaxonShowModal({
         </DialogHeader>
         <DialogCloseTrigger top={{ base: 3, md: 2 }} insetEnd={{ base: 3, md: 2 }} />
         <DialogBody px={{ base: 4, md: 6 }} pb={{ base: 4, md: 6 }} overflowX="hidden">
+          {modalTaxonStatus === "error" && (
+            <Alert
+              status="error"
+              mb={4}
+              title="Couldn't load this taxon"
+              endElement={
+                <Button size="sm" variant="outline" onClick={reloadModalTaxon}>
+                  Retry
+                </Button>
+              }
+            >
+              Its details, synonyms and activity can't be shown. Check your connection and retry.
+            </Alert>
+          )}
           <TaxonModalTabs />
         </DialogBody>
         <DialogFooter px={{ base: 4, md: 6 }} pb={{ base: 4, md: 6 }}>
@@ -111,8 +125,10 @@ export default function TaxonShowModal({
           setShowTaxon: (val) => {
             if (!val) handleOnClose();
           },
-          modalTaxon,
+          modalTaxon: standaloneTaxon.modalTaxon,
           setModalTaxon,
+          modalTaxonStatus: standaloneTaxon.status,
+          reloadModalTaxon: standaloneTaxon.reload,
           taxonRanks
         }}
       >

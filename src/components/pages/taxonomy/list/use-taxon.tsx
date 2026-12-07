@@ -28,6 +28,9 @@ interface TaxonFilterContextProps {
 
   modalTaxon?;
   setModalTaxon?;
+  /** state of the request that loads `modalTaxon`; the modal shows a retry on "error" */
+  modalTaxonStatus?: ModalTaxonStatus;
+  reloadModalTaxon?: () => void;
 
   showTaxon?;
   setShowTaxon?;
@@ -36,6 +39,55 @@ interface TaxonFilterContextProps {
   onOpen?;
   onClose?;
 }
+
+export type ModalTaxonStatus = "idle" | "loading" | "error" | "ready";
+
+/**
+ * Loads a taxon's details for the modal. A failed request used to leave `modalTaxon` without an
+ * `id`, which silently blanked the Activity tab (no list, no comment count, no comment box), so it
+ * now reports "error" and can be retried.
+ */
+export const useModalTaxonLoader = (taxonId) => {
+  const [modalTaxon, setModalTaxon] = useState<any>();
+  const [status, setStatus] = useState<ModalTaxonStatus>("idle");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (taxonId == null || taxonId === false || taxonId === "") {
+      setModalTaxon(undefined);
+      setStatus("idle");
+      return;
+    }
+
+    // ignore the answer for a taxon the user has already moved away from
+    let ignore = false;
+    setModalTaxon(undefined);
+    setStatus("loading");
+    axGetTaxonDetails(taxonId).then(({ success, data }) => {
+      if (ignore) return;
+      const { taxonomyDefinition, ...extra } = data || {};
+      const taxon = { ...taxonomyDefinition, ...extra };
+      if (success && taxon.id) {
+        setModalTaxon(taxon);
+        setStatus("ready");
+      } else {
+        console.error(`Could not load details of taxon ${taxonId}`);
+        setStatus("error");
+      }
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [taxonId, attempt]);
+
+  return {
+    modalTaxon,
+    setModalTaxon,
+    status,
+    setStatus,
+    reload: () => setAttempt((n) => n + 1)
+  };
+};
 
 export const TaxonFilterContext = createContext<TaxonFilterContextProps>(
   {} as TaxonFilterContextProps
@@ -63,8 +115,14 @@ export const TaxonFilterProvider = (props: TaxonFilterContextProps) => {
   };
   const { open, onOpen, onClose } = useDisclosure();
 
-  const [modalTaxon, setModalTaxonI] = useState<any>();
   const [showTaxon, setShowTaxon] = useState<any>(filter.f.showTaxon);
+  const {
+    modalTaxon,
+    setModalTaxon: setModalTaxonI,
+    status: modalTaxonStatus,
+    setStatus: setModalTaxonStatus,
+    reload: reloadModalTaxon
+  } = useModalTaxonLoader(showTaxon);
 
   useEffect(() => {
     if (isBrowser) {
@@ -172,16 +230,6 @@ export const TaxonFilterProvider = (props: TaxonFilterContextProps) => {
     });
   };
 
-  useEffect(() => {
-    if (showTaxon) {
-      axGetTaxonDetails(showTaxon).then(({ data: { taxonomyDefinition, ...extra } }) =>
-        setModalTaxonI({ ...taxonomyDefinition, ...extra })
-      );
-    } else {
-      setModalTaxonI(undefined);
-    }
-  }, [showTaxon]);
-
   const setModalTaxon = async (taxon) => {
     // Transformer to match data
     const data = {
@@ -193,6 +241,7 @@ export const TaxonFilterProvider = (props: TaxonFilterContextProps) => {
     if (data) {
       // update `modalTaxon` value
       setModalTaxonI(data);
+      setModalTaxonStatus("ready");
 
       // update existing object in list
       setTaxonListData((_draft) => {
@@ -236,6 +285,8 @@ export const TaxonFilterProvider = (props: TaxonFilterContextProps) => {
         // fetches full taxon information once assigned to `showTaxon` for modal
         modalTaxon,
         setModalTaxon,
+        modalTaxonStatus,
+        reloadModalTaxon,
 
         isOpen: open,
         onOpen,
