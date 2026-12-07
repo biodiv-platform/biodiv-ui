@@ -1,0 +1,1000 @@
+import {
+  Badge,
+  Box,
+  Button,
+  FileUpload,
+  Flex,
+  Heading,
+  Link,
+  List,
+  Progress,
+  Spinner,
+  Table,
+  Tabs,
+  Text,
+  useDisclosure
+} from "@chakra-ui/react";
+import BlueLink from "@components/@core/blue-link";
+import ExternalBlueLink from "@components/@core/blue-link/external";
+import LocalLink from "@components/@core/local-link";
+import MyUploads from "@components/pages/observation/create/form/uploader/my-uploads";
+import useObservationCreate, {
+  ObservationCreateProvider
+} from "@components/pages/observation/create/form/uploader/use-observation-resources";
+import UploadIcon from "@components/pages/observation/create-next/media-picker/upload-icon";
+import SITE_CONFIG from "@configs/site-config";
+import useGlobalState from "@hooks/use-global-state";
+import { AssetStatus } from "@interfaces/custom";
+import { axPreviewSpeciesBatch, axUploadSpeciesBatch } from "@services/species.service";
+import notification from "@utils/notification";
+import ExcelJS from "exceljs";
+import useTranslation from "next-translate/useTranslation";
+import { useCallback, useMemo, useState } from "react";
+
+import { Alert } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
+
+import ColumnMapper from "../../traits/common/column-mapper";
+import FieldDetailsMapper, {
+  FieldDetailsMapping,
+  guessFieldDetails,
+  missingFieldDetails
+} from "./field-details-mapper";
+
+const ACCEPT_STRING =
+  "application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+// Fixed (non species-field) columns the sheet can be mapped to. The cells are sent as
+// typed to POST /v1/species/batch/preview, which parses and validates them.
+// Language applies to every species field value in that row. References here are common
+// references: they are added to the species page itself (like "add reference" on the page),
+// not to each field. Contributor, Attribution and License are not here: each species field
+// gets its own columns for them in the next step (FieldDetailsMapper), where a field can
+// also have its own References.
+const OPTIONS = [
+  "ScientificName",
+  "TaxonConceptId", // taxon of the species page; required
+  "SpeciesId", // optional: blank uses the taxon's page, or creates one on upload
+  "Language", // language name (English, Hindi…); required
+  "References", // optional; one per line or ; separated, each "Title | URL", "Title" or "URL"
+  // Media, like the observation datatable's Filename column: names of files in My Uploads
+  // (the Media uploader tab), , ; or new line separated. Added to the species page gallery.
+  "Media",
+  "MediaLicense", // optional: license name or id of the row's media; blank uses the default
+  "MediaContributor" // optional: contributor of the row's media; blank uses your name
+];
+
+// Other headers that pre-select a fixed option
+const OPTION_ALIASES: Record<string, string> = {
+  filename: "Media",
+  filenames: "Media",
+  file: "Media",
+  files: "Media",
+  image: "Media",
+  images: "Media"
+};
+
+/** File names of one Media cell; a name with folders is matched by its last part */
+const splitMediaNames = (cell: string) =>
+  cell
+    .split(/[,;\n]+/)
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+const baseName = (name: string) => (name.split(/[\\/]/).pop() || name).trim().toLowerCase();
+
+// TaxonConceptId is required. SpeciesId is optional: when blank, the taxon's species page
+// is filled, or a new species page is created for the taxon on upload.
+const REQUIRED = ["ScientificName", "TaxonConceptId", "Language"];
+
+// Species field options are encoded as "Field|<label>|<fieldId>" so the shared
+// ColumnMapper renders them the same way it renders traits ("Traits|<name>|<id>")
+const FIELD_PREFIX = "Field";
+
+// Rows per preview request: the endpoint's maximum, so a sheet is normally checked in one go
+// and repeats across rows (same page, language and field) are all caught
+const PREVIEW_CHUNK = 2000;
+
+// Rows per save request: small enough to show progress and stay well within request timeouts
+const UPLOAD_CHUNK = 100;
+
+/** One row as returned by POST /v1/species/batch/preview */
+type PreviewRow = {
+  rowNumber: number;
+  scientificName: string;
+  speciesId: number | null;
+  taxonConceptId: number | null;
+  /** The taxon has no species page yet: one is created on upload */
+  newPage?: boolean;
+  contributors: { email: string; userId: number; name: string }[];
+  attributions: string;
+  licenseId: number | null;
+  licenseName: string | null;
+  languageId: number | null;
+  languageName: string | null;
+  status: string;
+  references: { title: string; url: string | null }[];
+  fields: PreviewField[];
+  fieldPayloads: any[];
+  /** Files from My Uploads added to the species page gallery */
+  media?: PreviewMedia[];
+  errors: string[];
+  warnings: string[];
+};
+
+/**
+ * One species field value of a row. Contributor, attribution and license now belong to
+ * each field; the row-level ones above are only used as a fallback for responses from
+ * a backend that doesn't send them per field yet.
+ */
+type PreviewField = {
+  fieldId: number;
+  label: string;
+  value: string;
+  contributors?: { email: string; userId: number; name: string }[];
+  attributions?: string;
+  licenseId?: number | null;
+  licenseName?: string | null;
+  references?: { title: string; url: string | null }[];
+};
+
+/** One media file of a row, as resolved by the preview */
+type PreviewMedia = {
+  name: string;
+  path: string;
+  type: string;
+  licenseId: number | null;
+  licenseName: string | null;
+  contributor: string | null;
+};
+
+type FieldOption = { id: number; label: string };
+
+/**
+ * Flattens the /fields/render tree into { category -> leaf fields }.
+ * The tree uses both `childField` and `childFields`, and the deepest level can be
+ * either `{ parentField, childField }` or the bare field object.
+ */
+const groupFieldsByCategory = (fieldsMeta): Record<string, FieldOption[]> => {
+  const grouped: Record<string, FieldOption[]> = {};
+  const childrenOf = (node) => node?.childField || node?.childFields || [];
+  const fieldOf = (node) => node?.parentField || node;
+
+  const walk = (node, category: string, path: string[]) => {
+    const field = fieldOf(node);
+    const children = childrenOf(node);
+    const header = field?.header || field?.label || "";
+    if (children.length === 0) {
+      if (field?.id) {
+        grouped[category] = grouped[category] || [];
+        grouped[category].push({ id: field.id, label: [...path, header].join(" › ") });
+      }
+      return;
+    }
+    children.forEach((child) => walk(child, category, [...path, header]));
+  };
+
+  (fieldsMeta || []).forEach((top) => {
+    const category = fieldOf(top)?.header || "Fields";
+    childrenOf(top).forEach((child) => walk(child, category, []));
+  });
+  return grouped;
+};
+
+/** One label / value row, the same layout as the info table on a species page */
+const InfoRow = ({ title, children }) => (
+  <Table.Row>
+    <Table.Cell verticalAlign="baseline" fontWeight="bold" whiteSpace="nowrap" pr={4} py={1}>
+      {title}
+    </Table.Cell>
+    <Table.Cell py={1}>{children}</Table.Cell>
+  </Table.Row>
+);
+
+/** Everything one sheet row will add: messages, species fields, contribution, references */
+const RowDetails = ({ item, nested = false }: { item: PreviewRow; nested?: boolean }) => (
+  <Box ml={nested ? 0 : 8}>
+    {item.errors.length > 0 && (
+      <Alert bg="red.500" color="white" mt={3}>
+        <Text>{item.errors.join(" · ")}</Text>
+      </Alert>
+    )}
+    {item.warnings.length > 0 && (
+      <Alert status="warning" mt={3}>
+        <Text>{item.warnings.join(" · ")}</Text>
+      </Alert>
+    )}
+
+    <Heading fontSize="medium" m={2}>
+      📚 Species fields
+    </Heading>
+    <Box ml={8}>
+      <table className="table table-bordered">
+        <tbody>
+          {item.fields.length === 0 && (
+            <tr>
+              <td style={{ padding: "8px 12px" }}>
+                <Text color="gray.500">No species field values</Text>
+              </td>
+            </tr>
+          )}
+          {item.fields.map((field, i) => {
+            const contributors = field.contributors ?? item.contributors ?? [];
+            const attributions = field.attributions ?? item.attributions;
+            const licenseName = field.licenseName ?? item.licenseName;
+            return (
+              <tr key={`${field.fieldId}-${i}`}>
+                <td
+                  style={{
+                    verticalAlign: "top",
+                    width: "30%",
+                    padding: "8px 12px"
+                  }}
+                >
+                  <Text fontWeight="semibold">{field.label}</Text>
+                </td>
+                <td style={{ padding: "8px 12px" }}>
+                  <Text lineClamp={4} whiteSpace="pre-wrap">
+                    {field.value}
+                  </Text>
+                  {/* This field's own contributor, attribution and license */}
+                  <Table.Root size="sm" unstyled mt={2} fontSize="sm" color="gray.600">
+                    <Table.Body>
+                      <InfoRow title="Contributors">
+                        {contributors.length === 0
+                          ? "—"
+                          : contributors.map((c, ci) => (
+                              <span key={c.userId}>
+                                {ci > 0 && ", "}
+                                <BlueLink asChild>
+                                  <LocalLink href={`/user/show/${c.userId}`} prefixGroup={true}>
+                                    {c.name}
+                                  </LocalLink>
+                                </BlueLink>
+                              </span>
+                            ))}
+                      </InfoRow>
+                      <InfoRow title="Attribution">{attributions || "—"}</InfoRow>
+                      <InfoRow title="License">{licenseName || "—"}</InfoRow>
+                      {field.references && field.references.length > 0 && (
+                        <InfoRow title="References">
+                          {field.references.map((r, ri) => (
+                            <div key={ri}>
+                              {r.url ? (
+                                <ExternalBlueLink href={r.url}>{r.title}</ExternalBlueLink>
+                              ) : (
+                                r.title
+                              )}
+                            </div>
+                          ))}
+                        </InfoRow>
+                      )}
+                    </Table.Body>
+                  </Table.Root>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Box>
+
+    {(item.media?.length ?? 0) > 0 && (
+      <>
+        <Heading fontSize="medium" m={2}>
+          🖼️ Media (added to the gallery)
+        </Heading>
+        <Box ml={8}>
+          <Table.Root size="sm" unstyled>
+            <Table.Body>
+              {item.media?.map((m, i) => (
+                <InfoRow key={`${m.path}-${i}`} title={m.name}>
+                  <Text as="span" color="gray.600" fontSize="sm">
+                    {(m.type || "").split("/")[0] || "—"} · License: {m.licenseName || "—"} ·
+                    Contributor: {m.contributor || "—"}
+                  </Text>
+                </InfoRow>
+              ))}
+            </Table.Body>
+          </Table.Root>
+        </Box>
+      </>
+    )}
+
+    <Heading fontSize="medium" m={2}>
+      👤 Status and language
+    </Heading>
+    <Box ml={8}>
+      <Table.Root size="sm" unstyled>
+        <Table.Body>
+          <InfoRow title="Status">{item.status}</InfoRow>
+          <InfoRow title="Language">{item.languageName || item.languageId}</InfoRow>
+        </Table.Body>
+      </Table.Root>
+    </Box>
+
+    {/* Common references: added to the species page, not to a field */}
+    {(item.references?.length ?? 0) > 0 && (
+      <>
+        <Heading fontSize="medium" m={2}>
+          📚 Common references
+        </Heading>
+        <Box ml={8}>
+          <List.Root as="ol" ps={5}>
+            {item.references.map((r, i) => (
+              <List.Item key={i} _marker={{ color: "inherit" }} py={0.5}>
+                {r.url ? <ExternalBlueLink href={r.url}>{r.title}</ExternalBlueLink> : r.title}
+              </List.Item>
+            ))}
+          </List.Root>
+        </Box>
+      </>
+    )}
+  </Box>
+);
+
+const cellText = (cell: ExcelJS.Cell | undefined) => (cell?.text ?? "").toString().trim();
+
+// Same My Uploads store as the observation datatable's media uploader
+export default function SpeciesBatchUpload({ fieldsMeta }) {
+  return (
+    <ObservationCreateProvider>
+      <SpeciesBatchUploadForm fieldsMeta={fieldsMeta} />
+    </ObservationCreateProvider>
+  );
+}
+
+function SpeciesBatchUploadForm({ fieldsMeta }) {
+  const { t } = useTranslation();
+  const { user } = useGlobalState();
+  const { assets } = useObservationCreate();
+  const [tab, setTab] = useState("sheet");
+  // My Uploads paths saved to a page by this session: they have moved out of My Uploads
+  const [usedPaths, setUsedPaths] = useState<Set<string>>(new Set());
+
+  // My Uploads by file name (newest first, as the list is sorted), for the Media column
+  const assetsByName = useMemo(() => {
+    const byName = new Map<string, any>();
+    (assets ?? []).forEach((asset) => {
+      if (asset.path && usedPaths.has(asset.path)) return;
+      const key = baseName(asset.fileName || asset.path || "");
+      if (key && !byName.has(key)) byName.set(key, asset);
+    });
+    return byName;
+  }, [assets, usedPaths]);
+
+  const fieldsByCategory = useMemo(() => groupFieldsByCategory(fieldsMeta), [fieldsMeta]);
+  const manyOptions = useMemo(
+    () =>
+      Object.entries(fieldsByCategory).map(
+        ([category, fields]) =>
+          [category, fields.map((f) => `${FIELD_PREFIX}|${f.label}|${f.id}`)] as [string, string[]]
+      ),
+    [fieldsByCategory]
+  );
+
+  const [worksheet, setWorksheet] = useState<ExcelJS.Worksheet | null>(null);
+  const [columnMapping, setColumnMapping] = useState<[number, string][]>([]);
+  const [headersMapping, setHeadersMapping] = useState<string[]>([]);
+  const { open: isMapperOpen, onOpen: openMapper, onClose: closeMapper } = useDisclosure();
+  // Second step: contributor / attribution / license columns for each species field
+  const [fieldDetails, setFieldDetails] = useState<FieldDetailsMapping>({});
+  const { open: isDetailsOpen, onOpen: openDetails, onClose: closeDetails } = useDisclosure();
+
+  const [currentStep, setCurrentStep] = useState(1);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [rows, setRows] = useState<PreviewRow[]>([]);
+  const [expandedRows, setExpandedRows] = useState<string[]>([]);
+  const [termsAccepted, setTermsAccepted] = useState(true);
+
+  const [showStats, setShowStats] = useState(false);
+  const [successfulUpload, setSuccessfulUpload] = useState(0);
+  const [failedUpload, setFailedUpload] = useState(0);
+  const [failedNames, setFailedNames] = useState<string[]>([]);
+
+  const handleFileChange = useCallback(
+    async (details: { acceptedFiles: File[]; rejectedFiles: any[] }) => {
+      if (details.rejectedFiles?.length > 0) {
+        notification(t("traits:trait_matching.excel_file_error"));
+        return;
+      }
+      const targetFile = details.acceptedFiles[0];
+      if (!targetFile) {
+        notification(t("traits:trait_matching.no_file_error"));
+        return;
+      }
+
+      try {
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(await targetFile.arrayBuffer());
+        const sheet = workbook.worksheets[0];
+
+        const headers: string[] = [];
+        const autoMapping: [number, string][] = [];
+        const allFieldOptions = manyOptions.flatMap(([, opts]) => opts);
+
+        sheet.getRow(1).eachCell((cell, colNumber) => {
+          const header = cellText(cell);
+          if (!header) return;
+          const index = colNumber - 1;
+          headers.push(`${header}|${index}`);
+
+          // Pre-select columns whose header matches a fixed option or a field name
+          const fixed =
+            OPTIONS.find((o) => o.toLowerCase() === header.toLowerCase()) ||
+            OPTION_ALIASES[header.toLowerCase().replace(/[\s_-]/g, "")];
+          const field = allFieldOptions.find(
+            (o) => o.split("|")[1].split(" › ").pop()?.toLowerCase() === header.toLowerCase()
+          );
+          const target = fixed || field;
+          if (target && !autoMapping.some(([, v]) => v === target)) {
+            autoMapping.push([index, target]);
+          }
+        });
+
+        setWorksheet(sheet);
+        setHeadersMapping(headers);
+        setColumnMapping(autoMapping);
+        openMapper();
+      } catch (error) {
+        console.error(error);
+        notification(t("traits:trait_matching.excel_file_error"));
+      }
+    },
+    [manyOptions, openMapper, t]
+  );
+
+  // Species fields picked in the column mapping, in sheet order
+  const mappedFields = useMemo(
+    () =>
+      columnMapping
+        .filter(([, v]) => v.split("|")[0] === FIELD_PREFIX)
+        .sort(([a], [b]) => a - b)
+        .map(([index, v]) => ({
+          index,
+          fieldId: parseInt(v.split("|")[2], 10),
+          label: v.split("|")[1]
+        })),
+    [columnMapping]
+  );
+
+  // Sheet columns not used in the column mapping: the ones that can hold
+  // a field's contributor, attribution or license
+  const detailColumns = useMemo(
+    () =>
+      headersMapping
+        .map((h) => ({ header: h.split("|")[0], index: parseInt(h.split("|")[1], 10) }))
+        .filter(({ index }) => !columnMapping.some(([i, v]) => i === index && v)),
+    [headersMapping, columnMapping]
+  );
+
+  // Step 1 → 2: check the column mapping, then ask for each field's contributor,
+  // attribution and license columns
+  const columnMappingSubmit = () => {
+    if (!worksheet) return;
+    const missing = REQUIRED.filter((col) => !columnMapping.some(([, v]) => v === col));
+    if (missing.length) {
+      notification(`Please map ${missing.join(", ")}`);
+      return;
+    }
+    // Keep earlier picks; guess the rest from the headers
+    const guessed = guessFieldDetails(mappedFields, detailColumns);
+    setFieldDetails((prev) => {
+      const next: FieldDetailsMapping = {};
+      mappedFields.forEach(({ fieldId }) => {
+        const valid = (i?: number) =>
+          i !== undefined && detailColumns.some((c) => c.index === i) ? i : undefined;
+        next[fieldId] = {
+          contributor: valid(prev[fieldId]?.contributor) ?? guessed[fieldId]?.contributor,
+          attribution: valid(prev[fieldId]?.attribution) ?? guessed[fieldId]?.attribution,
+          license: valid(prev[fieldId]?.license) ?? guessed[fieldId]?.license,
+          references: valid(prev[fieldId]?.references) ?? guessed[fieldId]?.references
+        };
+      });
+      return next;
+    });
+    closeMapper();
+    openDetails();
+  };
+
+  // Step 2 → preview: read the sheet and send it to the backend to check
+  const fieldDetailsSubmit = async () => {
+    if (!worksheet) return;
+    const missingDetails = missingFieldDetails(mappedFields, fieldDetails);
+    if (missingDetails.length) {
+      notification(`Please pick ${missingDetails.join("; ")}`);
+      return;
+    }
+
+    const colOf = (option: string) => columnMapping.find(([, v]) => v === option)?.[0];
+
+    const read = (row: ExcelJS.Row, index?: number) =>
+      index === undefined ? "" : cellText(row.getCell(index + 1));
+
+    // Raw cell text per row; the backend parses, resolves and validates it
+    const rawRows: any[] = [];
+    // Last row with a species: a row that leaves ScientificName, SpeciesId and TaxonConceptId
+    // all blank continues that species (for example, the same page in another language)
+    let previous: { speciesId: string; scientificName: string; taxonConceptId: string } | null =
+      null;
+    worksheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      const raw = {
+        rowNumber,
+        scientificName: read(row, colOf("ScientificName")),
+        speciesId: read(row, colOf("SpeciesId")),
+        taxonConceptId: read(row, colOf("TaxonConceptId")),
+        language: read(row, colOf("Language")),
+        // Row references: for every species field in the row
+        references: read(row, colOf("References")),
+        // Media: each name matched to My Uploads; the preview reports names it can't use
+        media: splitMediaNames(read(row, colOf("Media"))).map((name) => {
+          const asset = assetsByName.get(baseName(name));
+          if (!asset) return { name, path: null, type: null };
+          const uploaded = asset.status === AssetStatus.Uploaded;
+          return {
+            name,
+            path: uploaded ? asset.path : null,
+            type: asset.type,
+            uploading: !uploaded
+          };
+        }),
+        mediaLicense: read(row, colOf("MediaLicense")) || String(SITE_CONFIG.LICENSE.DEFAULT),
+        mediaContributor: read(row, colOf("MediaContributor")) || user?.name || "",
+        // Each field carries its own contributor (emails), attribution and license
+        fields: mappedFields
+          .map(({ index, fieldId }) => ({
+            fieldId,
+            value: read(row, index),
+            contributor: read(row, fieldDetails[fieldId]?.contributor),
+            attribution: read(row, fieldDetails[fieldId]?.attribution),
+            license: read(row, fieldDetails[fieldId]?.license),
+            // Field references: only for this field, on top of the row references
+            references: read(row, fieldDetails[fieldId]?.references)
+          }))
+          .filter((f) => f.value)
+      };
+      // Skip fully blank lines at the end of sheets
+      if (
+        !raw.scientificName &&
+        !raw.speciesId &&
+        !raw.taxonConceptId &&
+        raw.fields.length === 0 &&
+        raw.media.length === 0
+      )
+        return;
+      if (!raw.speciesId && !raw.scientificName && !raw.taxonConceptId && previous) {
+        raw.speciesId = previous.speciesId;
+        raw.scientificName = previous.scientificName;
+        raw.taxonConceptId = previous.taxonConceptId;
+      }
+      if (raw.speciesId || raw.taxonConceptId) {
+        previous = {
+          speciesId: raw.speciesId,
+          scientificName: raw.scientificName,
+          taxonConceptId: raw.taxonConceptId
+        };
+      }
+      rawRows.push(raw);
+    });
+
+    if (rawRows.length === 0) {
+      notification("The sheet has no rows to upload");
+      return;
+    }
+
+    closeDetails();
+    setIsPreviewing(true);
+    setCurrentStep(2);
+    setRows([]);
+
+    const previewed: PreviewRow[] = [];
+    for (let i = 0; i < rawRows.length; i += PREVIEW_CHUNK) {
+      const { success, data, message } = await axPreviewSpeciesBatch({
+        rows: rawRows.slice(i, i + PREVIEW_CHUNK)
+      });
+      if (!success) {
+        notification(`Couldn't check the sheet${message ? `: ${message}` : ""}`);
+        setIsPreviewing(false);
+        setCurrentStep(1);
+        return;
+      }
+      previewed.push(...data);
+    }
+
+    setRows(previewed);
+    setIsPreviewing(false);
+    setExpandedRows([]);
+    setShowStats(false);
+    setSuccessfulUpload(0);
+    setFailedUpload(0);
+    setFailedNames([]);
+  };
+
+  const errorRows = rows.filter((r) => r.errors.length > 0);
+
+  // Rows for the same species page (e.g. one per language) are shown together
+  const groups = useMemo(() => {
+    const byPage = new Map<string, PreviewRow[]>();
+    rows.forEach((r) => {
+      // A page that is only created on upload is grouped by its taxon
+      const key = r.speciesId
+        ? `species-${r.speciesId}`
+        : r.taxonConceptId
+          ? `taxon-${r.taxonConceptId}`
+          : `row-${r.rowNumber}`;
+      byPage.set(key, [...(byPage.get(key) || []), r]);
+    });
+    return Array.from(byPage, ([key, items]) => ({ key, items }));
+  }, [rows]);
+
+  const handleSubmit = async () => {
+    setShowStats(true);
+    const failed: string[] = [];
+
+    // Rows with errors aren't sent
+    const errored = rows.filter((r) => r.errors.length > 0);
+    errored.forEach((r) =>
+      failed.push(`${r.scientificName || `Row ${r.rowNumber}`}: ${r.errors.join(", ")}`)
+    );
+    setFailedUpload(errored.length);
+
+    // POST /v1/species/batch/upload saves the preview's checked payloads as they are:
+    // each row in one transaction, one activity entry per row, one reindex per page
+    const toSave = rows
+      .filter((r) => r.errors.length === 0)
+      .map(
+        ({
+          rowNumber,
+          scientificName,
+          speciesId,
+          taxonConceptId,
+          fields,
+          fieldPayloads,
+          references,
+          media
+        }) => ({
+          rowNumber,
+          scientificName,
+          // Empty speciesId: the backend uses the taxon's page or creates one
+          speciesId,
+          taxonConceptId,
+          fields,
+          fieldPayloads,
+          // Common references, added to the species page itself
+          references,
+          // Files from My Uploads, added to the species page gallery
+          media: media ?? []
+        })
+      );
+
+    for (let i = 0; i < toSave.length; i += UPLOAD_CHUNK) {
+      const chunk = toSave.slice(i, i + UPLOAD_CHUNK);
+      const { success, data, message } = await axUploadSpeciesBatch({ rows: chunk });
+
+      if (!success) {
+        chunk.forEach((r) => failed.push(r.scientificName || `Row ${r.rowNumber}`));
+        setFailedUpload((prev) => prev + chunk.length);
+        notification(
+          `Couldn't save rows ${chunk[0].rowNumber}–${chunk[chunk.length - 1].rowNumber}${
+            message ? `: ${message}` : ""
+          }`
+        );
+        continue;
+      }
+
+      const saved = data.filter((r) => r.status === "SAVED").length;
+      // Saved media have moved out of My Uploads: don't match them again
+      const savedRows = new Set(data.filter((r) => r.status === "SAVED").map((r) => r.rowNumber));
+      const moved = chunk
+        .filter((r) => savedRows.has(r.rowNumber))
+        .flatMap((r) => r.media.map((m) => m.path))
+        .filter(Boolean);
+      if (moved.length) setUsedPaths((prev) => new Set([...prev, ...moved]));
+      // A row's message also says when its references or media couldn't be added
+      data
+        .filter((r) => r.status === "SAVED" && r.message && r.message.includes("couldn't"))
+        .forEach((r) => failed.push(`${r.scientificName || `Row ${r.rowNumber}`}: ${r.message}`));
+      data
+        .filter((r) => r.status !== "SAVED")
+        .forEach((r) => failed.push(`${r.scientificName || `Row ${r.rowNumber}`}: ${r.message}`));
+      setSuccessfulUpload((prev) => prev + saved);
+      setFailedUpload((prev) => prev + (data.length - saved));
+    }
+
+    setFailedNames(failed);
+  };
+
+  const processed = successfulUpload + failedUpload;
+  const isDone = processed === rows.length;
+
+  return (
+    <Box p={4}>
+      <Alert status="info" borderRadius="md" mb={4} alignItems="top">
+        {t(
+          "species:batch_upload.description",
+          {},
+          {
+            default:
+              "Upload an Excel file with one species per row. Map the columns to ScientificName, TaxonConceptId, Language and the species fields you want to fill. SpeciesId is optional. References are optional; the ones mapped here are common references, added to the species page itself. Each species field has its own Contributor, Attribution and License columns, plus optional References for that field only, which you pick in the next step, so different fields can credit different people and use different licenses. Language applies to every species field in the row. Species fields are added with status UNDER_CREATION. Each row fills the species page given by its SpeciesId. If SpeciesId is blank, the taxon's species page is filled, or a new species page is created for the taxon when you upload. Leave ScientificName, SpeciesId and TaxonConceptId blank to use the row above (for example, the same species in another language). To add images, videos or audio to the species gallery, upload them in the Media uploader tab (a .zip works too) and list their file names in a Media column; MediaLicense and MediaContributor are optional and default to the site license and you."
+          }
+        )}
+      </Alert>
+
+      {currentStep === 1 && (
+        <Tabs.Root value={tab} onValueChange={(e) => setTab(e.value)}>
+          <Tabs.List mb={2}>
+            <Tabs.Trigger value="sheet">📝 {t("datatable:sheet_uploader")}</Tabs.Trigger>
+            <Tabs.Trigger value="media">
+              ☁️ {t("datatable:media_uploader")}
+              {(assets ?? []).length > 0 && (
+                <Badge variant="solid" colorPalette="red" borderRadius="full">
+                  {(assets ?? []).length}
+                </Badge>
+              )}
+            </Tabs.Trigger>
+          </Tabs.List>
+          <Tabs.Content value="media">
+            <MyUploads onDone={() => setTab("sheet")} hasTabs={false} />
+          </Tabs.Content>
+          <Tabs.Content value="sheet">
+            <FileUpload.Root
+              accept={ACCEPT_STRING}
+              onFileChange={handleFileChange}
+              maxFiles={1}
+              width="full"
+            >
+              <FileUpload.HiddenInput />
+              <FileUpload.Context>
+                {(fileUpload) => (
+                  <FileUpload.Dropzone
+                    asChild
+                    border="none"
+                    p={0}
+                    minH="calc(100vh - var(--heading-height))"
+                    id="dropzone"
+                    cursor="inherit"
+                    width="full"
+                  >
+                    <Box
+                      bg={fileUpload.dragging ? "blue.100" : undefined}
+                      width="full"
+                      height="full"
+                    >
+                      <Flex
+                        minH="calc(100vh - var(--heading-height))"
+                        alignItems="center"
+                        justifyContent="center"
+                      >
+                        <Flex flexDir="column" alignItems="center" p={4}>
+                          <UploadIcon size={100} />
+                          <Heading size="lg" fontWeight="normal" color="gray.400" mt={8}>
+                            {t("traits:trait_matching.browse_description")}
+                          </Heading>
+                          <Button
+                            colorPalette="blue"
+                            onClick={() => fileUpload.openFilePicker()}
+                            mb={8}
+                          >
+                            {t("traits:trait_matching.browse_button")}
+                          </Button>
+                        </Flex>
+                      </Flex>
+                    </Box>
+                  </FileUpload.Dropzone>
+                )}
+              </FileUpload.Context>
+            </FileUpload.Root>
+          </Tabs.Content>
+        </Tabs.Root>
+      )}
+
+      <ColumnMapper
+        options={OPTIONS}
+        manyOptions={manyOptions}
+        groupLabel={(category) => `Species fields (${category})`}
+        isOpen={isMapperOpen}
+        onClose={closeMapper}
+        description={t(
+          "species:batch_upload.column_mapping_description",
+          {},
+          {
+            default:
+              'Match each column in your sheet to a species page value. ScientificName, TaxonConceptId and Language are required, plus at least one species field. SpeciesId is optional: leave it blank to use the taxon’s species page, or create one if it has none. Map References here for common references, added to the species page itself. Leave the contributor, attribution and license columns (and any references for one field only) unmapped: you will pick them for each species field in the next step. References take one per line as "Title | URL". Map Media to the column of file names from the Media uploader tab; MediaLicense and MediaContributor apply to every file of the row.'
+          }
+        )}
+        headers={headersMapping}
+        columnMapping={columnMapping}
+        setColumnMapping={setColumnMapping}
+        onSubmit={columnMappingSubmit}
+        optionDisabled={
+          !columnMapping.some(([, v]) => v.split("|")[0] === FIELD_PREFIX || v === "Media")
+        }
+      />
+
+      <FieldDetailsMapper
+        isOpen={isDetailsOpen}
+        onClose={closeDetails}
+        onBack={() => {
+          closeDetails();
+          openMapper();
+        }}
+        onSubmit={fieldDetailsSubmit}
+        fields={mappedFields}
+        columns={detailColumns}
+        mapping={fieldDetails}
+        setMapping={setFieldDetails}
+      />
+
+      {currentStep !== 1 && isPreviewing && (
+        <Flex direction="column" align="center" justify="center" minH="40vh" gap={4}>
+          <Spinner size="xl" />
+          <Text color="gray.600">Checking rows…</Text>
+        </Flex>
+      )}
+
+      {currentStep !== 1 && !isPreviewing && (
+        <>
+          {showStats && (
+            <Box textAlign="center" p={4} borderWidth="1px" borderRadius="md" boxShadow="md" mb={2}>
+              <Heading size="md" mb={2} color="blue.600">
+                {isDone
+                  ? failedUpload > 0
+                    ? "Species pages saved with some errors"
+                    : "Species pages saved successfully"
+                  : t("traits:trait_matching.processing")}
+              </Heading>
+              <Box mt={4}>
+                <Progress.Root value={rows.length ? (processed / rows.length) * 100 : 0}>
+                  <Progress.Track>
+                    <Progress.Range bg="blue.500" />
+                  </Progress.Track>
+                </Progress.Root>
+                <Text mt={2} fontSize="sm" fontWeight="semibold" color="gray.700">
+                  Uploading species: [{processed}/{rows.length}]
+                </Text>
+              </Box>
+              {isDone && failedNames.length > 0 && (
+                <Box mt={3} p={2} bg="red.50" borderRadius="md">
+                  <Text fontSize="sm" fontWeight="semibold" color="red.600">
+                    These rows have problems:
+                  </Text>
+                  {failedNames.map((name, index) => (
+                    <Text key={index} fontSize="sm" color="red.500">
+                      - {name}
+                    </Text>
+                  ))}
+                </Box>
+              )}
+              {isDone && (
+                <Button mt={4} variant="outline" size="sm" onClick={() => setCurrentStep(1)}>
+                  Upload another file
+                </Button>
+              )}
+            </Box>
+          )}
+
+          <table style={{ borderWidth: "2px", width: "100%" }}>
+            <tbody>
+              {groups.map(({ key, items }) => {
+                const first = items[0];
+                const isOpen = expandedRows.includes(key);
+                const hasError = items.some((r) => r.errors.length > 0);
+                const warningCount = items.reduce((n, r) => n + r.warnings.length, 0);
+                const mediaCount = items.reduce((n, r) => n + (r.media?.length ?? 0), 0);
+                const languages = Array.from(
+                  new Set(items.map((r) => r.languageName || r.languageId).filter(Boolean))
+                );
+                return (
+                  <tr style={{ borderWidth: "2px" }} key={key}>
+                    <td>
+                      <Box m={4}>
+                        <Button
+                          onClick={() =>
+                            setExpandedRows((prev) =>
+                              prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+                            )
+                          }
+                          mr={4}
+                          borderRadius="50%"
+                          variant="outline"
+                          colorPalette="teal"
+                          size="xs"
+                        >
+                          {isOpen ? "-" : "+"}
+                        </Button>
+                        <span style={{ fontWeight: "bold", fontStyle: "italic" }}>
+                          {first.speciesId ? (
+                            <Link href={`/species/show/${first.speciesId}`} target="_blank">
+                              {first.scientificName || `Row ${first.rowNumber}`}
+                            </Link>
+                          ) : (
+                            first.scientificName || `Row ${first.rowNumber}`
+                          )}
+                        </span>
+                        {first.newPage && (
+                          <Badge
+                            ml={3}
+                            colorPalette="green"
+                            title="This taxon has no species page yet. One will be created when you upload."
+                          >
+                            New species page
+                          </Badge>
+                        )}
+                        {items.length > 1 && (
+                          <Badge ml={3} colorPalette="gray">
+                            {languages.join(" · ")}
+                          </Badge>
+                        )}
+                        {mediaCount > 0 && (
+                          <Badge ml={3} colorPalette="purple">
+                            🖼️ {mediaCount} media
+                          </Badge>
+                        )}
+                        {hasError && (
+                          <Badge ml={3} colorPalette="red">
+                            Error
+                          </Badge>
+                        )}
+                        {!hasError && warningCount > 0 && (
+                          <Badge ml={3} colorPalette="orange">
+                            {warningCount} warning{warningCount > 1 ? "s" : ""}
+                          </Badge>
+                        )}
+
+                        {isOpen && items.length === 1 && <RowDetails item={first} />}
+                        {isOpen &&
+                          items.length > 1 &&
+                          items.map((item) => (
+                            <Box key={item.rowNumber} ml={8} mt={4}>
+                              <Heading
+                                fontSize="md"
+                                pb={1}
+                                borderBottomWidth="1px"
+                                borderColor="gray.200"
+                              >
+                                🌐 {item.languageName || item.languageId || "Language not found"}
+                              </Heading>
+                              <RowDetails item={item} nested />
+                            </Box>
+                          ))}
+                      </Box>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          <Box mt={4}>
+            <Checkbox
+              checked={termsAccepted}
+              onCheckedChange={(e) => setTermsAccepted(!!e.checked)}
+              colorPalette="blue"
+            >
+              {t("traits:terms.description")}
+            </Checkbox>
+            {!termsAccepted && (
+              <Text color="red.500">{t("traits:trait_matching.terms_warning")}</Text>
+            )}
+          </Box>
+
+          {!showStats && (
+            <Flex justifyContent="flex-end" mt={4} gap={2}>
+              <Button variant="outline" onClick={() => setCurrentStep(1)}>
+                Upload another file
+              </Button>
+              <Button
+                colorPalette="blue"
+                onClick={handleSubmit}
+                disabled={!termsAccepted || rows.length === errorRows.length}
+              >
+                {t("traits:trait_matching.batch_upload")}
+              </Button>
+            </Flex>
+          )}
+        </>
+      )}
+    </Box>
+  );
+}

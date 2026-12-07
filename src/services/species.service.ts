@@ -213,6 +213,36 @@ export const axCreateSpecies = async (payload) => {
   }
 };
 
+/**
+ * Validates mapped species batch upload rows without saving anything.
+ * payload: { rows: [{ rowNumber, scientificName, speciesId, contributor,
+ * attribution, license, language, status, references, fields: [{ fieldId, value }] }] }
+ */
+export const axPreviewSpeciesBatch = async (payload) => {
+  try {
+    const { data } = await http.post(`${ENDPOINT.SPECIES}/v1/species/batch/preview`, payload);
+    return { success: true, data, message: null };
+  } catch (e) {
+    console.error(e);
+    return { success: false, data: [], message: e?.response?.data || e?.message };
+  }
+};
+
+/**
+ * Saves previewed rows without errors: { rows: [{ rowNumber, scientificName, speciesId, fields,
+ * fieldPayloads }] }, as the preview returned them. Returns one result per row: SAVED, SKIPPED or
+ * FAILED with a message.
+ */
+export const axUploadSpeciesBatch = async (payload) => {
+  try {
+    const { data } = await http.post(`${ENDPOINT.SPECIES}/v1/species/batch/upload`, payload);
+    return { success: true, data, message: null };
+  } catch (e) {
+    console.error(e);
+    return { success: false, data: [], message: e?.response?.data || e?.message };
+  }
+};
+
 export const axCheckSpeciesPermission = async (ctx, speciesId) => {
   try {
     const { data } = await http.get(`${ENDPOINT.SPECIES}/v1/species/permission/${speciesId}`, {
