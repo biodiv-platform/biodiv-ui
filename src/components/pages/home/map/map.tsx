@@ -1,8 +1,11 @@
 import { Box, useBreakpointValue } from "@chakra-ui/react";
 import useOccurrenceMapStyles from "@components/pages/common/occurrence-map/basemap";
 import {
+  getOccurrenceLayerId,
+  OccurrenceSource
+} from "@components/pages/common/occurrence-map/constants";
+import {
   DensityLegend,
-  OccurrenceSourceMenu,
   OccurrenceTotalsPanel
 } from "@components/pages/common/occurrence-map/overlays";
 import useOccurrenceGrid from "@components/pages/common/occurrence-map/use-occurrence-grid";
@@ -15,7 +18,7 @@ import { hasAccess } from "@utils/auth";
 import { getMapCenter } from "@utils/location";
 import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 const NakshaMaplibreLayers: any = dynamic(
   () => import("naksha-components-react").then((mod: any) => mod.NakshaMaplibreLayers),
@@ -35,6 +38,12 @@ const geoserverLayers: string[] = SITE_CONFIG.HOME.MAP || [];
 const OBSERVATIONS_LAYER_ID = "global-observations";
 
 /**
+ * Sources shown as their own layers, both turned on at first; they are turned on and off in the
+ * layers panel, so the homepage has no source dropdown
+ */
+const HOME_SOURCES: OccurrenceSource[] = ["ibp", "gbif"];
+
+/**
  * Starting zoom and furthest zoom-out of the homepage map. Phones (narrow maps) start further
  * out so all of India fits; both can zoom out only a little past their start
  */
@@ -43,7 +52,7 @@ const ZOOM = {
   md: { start: 3.1, min: 2.8 }
 };
 
-/** Overlay offsets that clear naksha's 40px layers and info buttons, 16px from the corners */
+/** Totals panel offsets that clear naksha's 40px info button, 16px from the corner */
 const OVERLAY_TOP = "20px";
 const OVERLAY_SIDE = "64px";
 
@@ -74,34 +83,37 @@ export default function Map() {
   // GBIF records can't be filtered by user group, so only the main portal adds them, in place
   // of its observations layer
   const withSources = !userGroupId && geoserverLayers.includes(OBSERVATIONS_LAYER_ID);
-  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData);
+  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, HOME_SOURCES);
   const occurrenceMapStyles = useOccurrenceMapStyles(withSources);
 
-  // naksha resets its layer selection whenever this array changes, which would drop layers
-  // turned on in the layers panel, so it only changes with the source
-  const occurrenceLayerId = occurrenceGrid.selectedLayers[0];
+  // the observations layer is replaced by one layer per source. naksha resets its layer
+  // selection whenever this array changes, which would drop layers turned on in the layers
+  // panel, so it is made once
   const selectedLayers = useMemo(
     () =>
       withSources
-        ? geoserverLayers.map((id) => (id === OBSERVATIONS_LAYER_ID ? occurrenceLayerId : id))
+        ? geoserverLayers.flatMap((id) =>
+            id === OBSERVATIONS_LAYER_ID ? HOME_SOURCES.map(getOccurrenceLayerId) : [id]
+          )
         : geoserverLayers,
-    [withSources, occurrenceLayerId]
+    [withSources]
   );
+
+  // layers turned on in the layers panel; naksha reports changes, not the starting selection
+  const [activeLayerIds, setActiveLayerIds] = useState<string[]>(selectedLayers);
+
+  // records in view of the sources whose layers are turned on
+  const isActive = (source: OccurrenceSource) =>
+    activeLayerIds.includes(getOccurrenceLayerId(source));
+  const ibp = isActive("ibp") ? occurrenceGrid.totalsBySource.ibp : undefined;
+  const gbif = isActive("gbif") ? occurrenceGrid.totalsBySource.gbif : undefined;
+  const totals =
+    ibp && gbif ? { count: ibp.count + gbif.count, ibp: ibp.count, gbif: gbif.count } : ibp || gbif;
 
   if (withSources) {
     return (
       <Box position="relative" h="100%">
-        <OccurrenceSourceMenu
-          value={occurrenceGrid.source}
-          onChange={occurrenceGrid.setSource}
-          top={OVERLAY_TOP}
-          left={OVERLAY_SIDE}
-        />
-        <OccurrenceTotalsPanel
-          totals={occurrenceGrid.totals}
-          top={OVERLAY_TOP}
-          right={OVERLAY_SIDE}
-        />
+        <OccurrenceTotalsPanel totals={totals} top={OVERLAY_TOP} right={OVERLAY_SIDE} />
         <DensityLegend />
         {occurrenceMapStyles && (
           <NakshaMaplibreLayers
@@ -120,6 +132,7 @@ export default function Map() {
             showResetControl={true}
             collapseAttribution={true}
             selectedLayers={selectedLayers}
+            onSelectedLayersChange={setActiveLayerIds}
             mapStyles={occurrenceMapStyles}
             layers={occurrenceGrid.layers}
           />
