@@ -13,8 +13,8 @@ minimumReleaseAgeExclude:
   - "@biodiv-platform/naksha-maplibre-layers@5.0.11"
   - naksha-components-react@5.0.13
   - "@biodiv-platform/naksha-maplibre-layers@5.0.12"
-  - naksha-components-react@5.0.14-minzoom.0
-  - "@biodiv-platform/naksha-maplibre-layers@5.0.13-minzoom.0"
+  - naksha-components-react@5.0.14
+  - "@biodiv-platform/naksha-maplibre-layers@5.0.13"
 overrides:
   colorbrewer: "1.5.9"
   uuid: ">=11.1.1"
