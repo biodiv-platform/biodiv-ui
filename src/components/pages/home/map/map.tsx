@@ -49,8 +49,15 @@ const HOME_SOURCES: OccurrenceSource[] = ["ibp", "gbif"];
  */
 const ZOOM = {
   base: { start: 2.5, min: 2.2 },
-  md: { start: 3.1, min: 2.8 }
+  md: { start: 3.3, min: 2.8 }
 };
+
+/**
+ * Latitude the homepage map is centred on: the middle of the occurrence grid, which runs from
+ * marine records south of the Nicobar Islands (about 4.2°N) to Ladakh (about 35.9°N), so all
+ * of it fits at the desktop starting zoom
+ */
+const CENTER_LATITUDE = 20.9;
 
 /** Totals panel offsets that clear naksha's 40px info button, 16px from the corner */
 const OVERLAY_TOP = "20px";
@@ -64,7 +71,10 @@ export default function Map() {
   const { currentGroup, isLoggedIn } = useGlobalState();
   const userGroupId = currentGroup?.id || undefined;
   const zoom = useBreakpointValue(ZOOM, { ssr: false }) ?? ZOOM.md;
-  const mapCenter = useMemo(() => getMapCenter(zoom.start), [zoom.start]);
+  const mapCenter = useMemo(
+    () => getMapCenter(zoom.start, { latitude: CENTER_LATITUDE }),
+    [zoom.start]
+  );
   const canManagePublishing = isLoggedIn && hasAccess([Role.Admin]);
   const { lang } = useTranslation();
 
