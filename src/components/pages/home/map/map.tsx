@@ -34,6 +34,15 @@ const geoserverLayers: string[] = SITE_CONFIG.HOME.MAP || [];
 
 const OBSERVATIONS_LAYER_ID = "global-observations";
 
+/**
+ * Starting zoom and furthest zoom-out of the homepage map. Phones (narrow maps) start further
+ * out so all of India fits; both can zoom out only a little past their start
+ */
+const ZOOM = {
+  base: { start: 2.5, min: 2.2 },
+  md: { start: 3.1, min: 2.8 }
+};
+
 /** Overlay offsets that clear naksha's 40px layers and info buttons, 16px from the corners */
 const OVERLAY_TOP = "20px";
 const OVERLAY_SIDE = "64px";
@@ -45,9 +54,8 @@ export default function Map() {
    */
   const { currentGroup, isLoggedIn } = useGlobalState();
   const userGroupId = currentGroup?.id || undefined;
-  // zoomed out further on phones, where the map is narrow, so all of India stays in view
-  const zoom = useBreakpointValue({ base: 2.3, md: 3.1 }, { ssr: false }) ?? 3.1;
-  const mapCenter = useMemo(() => getMapCenter(zoom), [zoom]);
+  const zoom = useBreakpointValue(ZOOM, { ssr: false }) ?? ZOOM.md;
+  const mapCenter = useMemo(() => getMapCenter(zoom.start), [zoom.start]);
   const canManagePublishing = isLoggedIn && hasAccess([Role.Admin]);
   const { lang } = useTranslation();
 
@@ -98,6 +106,7 @@ export default function Map() {
         {occurrenceMapStyles && (
           <NakshaMaplibreLayers
             defaultViewState={mapCenter}
+            minZoom={zoom.min}
             loadToC={true}
             lang={lang}
             managePublishing={canManagePublishing}
@@ -122,6 +131,7 @@ export default function Map() {
   return (
     <NakshaMaplibreLayers
       defaultViewState={mapCenter}
+      minZoom={zoom.min}
       loadToC={true}
       lang={lang}
       managePublishing={canManagePublishing}
