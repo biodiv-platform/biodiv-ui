@@ -45,7 +45,7 @@ export default function Map() {
    */
   const { currentGroup, isLoggedIn } = useGlobalState();
   const userGroupId = currentGroup?.id || undefined;
-  const mapCenter = useMemo(() => getMapCenter(3.5), []);
+  const mapCenter = useMemo(() => getMapCenter(3.1), []);
   const canManagePublishing = isLoggedIn && hasAccess([Role.Admin]);
   const { lang } = useTranslation();
 
