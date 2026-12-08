@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box, useBreakpointValue } from "@chakra-ui/react";
 import useOccurrenceMapStyles from "@components/pages/common/occurrence-map/basemap";
 import {
   DensityLegend,
@@ -45,7 +45,9 @@ export default function Map() {
    */
   const { currentGroup, isLoggedIn } = useGlobalState();
   const userGroupId = currentGroup?.id || undefined;
-  const mapCenter = useMemo(() => getMapCenter(3.1), []);
+  // zoomed out further on phones, where the map is narrow, so all of India stays in view
+  const zoom = useBreakpointValue({ base: 2.3, md: 3.1 }, { ssr: false }) ?? 3.1;
+  const mapCenter = useMemo(() => getMapCenter(zoom), [zoom]);
   const canManagePublishing = isLoggedIn && hasAccess([Role.Admin]);
   const { lang } = useTranslation();
 
