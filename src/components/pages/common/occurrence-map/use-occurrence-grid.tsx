@@ -46,21 +46,14 @@ const sumCells = (cells: Record<string, OccurrenceCell>, present: string[]) =>
     { count: 0, ...Object.fromEntries(present.map((source) => [source, 0])) }
   );
 
-const ALL_SOURCES = OCCURRENCE_SOURCES.map(({ value }) => value);
-
 /**
  * naksha grid layers for IBP observations and GBIF occurrences, one per source, plus the
  * selected source and the record totals of the last fetched view
  *
  * @param taxonId IBP taxon whose records are shown; all records when undefined
  * @param fetchIbpGridData fetcher for the IBP observation grid ({geohash: count})
- * @param sources sources to make layers for; a constant, since the layers are built once
  */
-export default function useOccurrenceGrid(
-  taxonId,
-  fetchIbpGridData,
-  sources: OccurrenceSource[] = ALL_SOURCES
-) {
+export default function useOccurrenceGrid(taxonId, fetchIbpGridData) {
   const [source, setSource] = useState<OccurrenceSource>("all");
   const [totals, setTotals] = useState<Partial<Record<OccurrenceSource, OccurrenceTotals>>>({});
 
@@ -87,39 +80,35 @@ export default function useOccurrenceGrid(
       return cells;
     };
 
-    return OCCURRENCE_SOURCES.filter(({ value }) => sources.includes(value)).map(
-      ({ value, label }) => ({
-        id: getOccurrenceLayerId(value),
-        title: `${label} Occurrences`,
-        source: {
-          type: "grid",
-          fetcher: getFetcher(value),
-          colors: DENSITY_PALETTE,
-          breaks: DENSITY_BREAKS,
-          outlineColor: DENSITY_CELL_OUTLINE,
-          opacity: 0.85
-        },
-        onHover: ({ feature }) => <OccurrenceCellSummary properties={feature?.properties} />,
-        onClick: ({ feature, bbox }) => (
-          <OccurrenceCellSummary properties={feature?.properties} bbox={bbox} taxonId={taxonId} />
-        ),
-        data: {
-          index: "extended_observation",
-          type: "extended_records",
-          geoField: "location",
-          summaryColumn: ["count"],
-          propertyMap: { count: "Count" }
-        }
-      })
-    );
-  }, [taxonId, sources]);
+    return OCCURRENCE_SOURCES.map(({ value, label }) => ({
+      id: getOccurrenceLayerId(value),
+      title: `${label} Occurrences`,
+      source: {
+        type: "grid",
+        fetcher: getFetcher(value),
+        colors: DENSITY_PALETTE,
+        breaks: DENSITY_BREAKS,
+        outlineColor: DENSITY_CELL_OUTLINE,
+        opacity: 0.85
+      },
+      onHover: ({ feature }) => <OccurrenceCellSummary properties={feature?.properties} />,
+      onClick: ({ feature, bbox }) => (
+        <OccurrenceCellSummary properties={feature?.properties} bbox={bbox} taxonId={taxonId} />
+      ),
+      data: {
+        index: "extended_observation",
+        type: "extended_records",
+        geoField: "location",
+        summaryColumn: ["count"],
+        propertyMap: { count: "Count" }
+      }
+    }));
+  }, [taxonId]);
 
   return {
     source,
     setSource,
     totals: totals[source],
-    /** totals of each source's layer, from its last fetch */
-    totalsBySource: totals,
     layers,
     selectedLayers: [getOccurrenceLayerId(source)]
   };
