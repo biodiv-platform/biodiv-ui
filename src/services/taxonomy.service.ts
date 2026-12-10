@@ -230,6 +230,18 @@ export const axTaxonomyBulkAction = async (params) => {
   }
 };
 
+export const axTaxonomyListDownload = async (params) => {
+  try {
+    await http.get(`${ENDPOINT.TAXONOMY}/v1/taxonomy/esList`, {
+      params: { ...params, view: "csv_download" }
+    });
+    return { success: true };
+  } catch (e) {
+    console.error(e);
+    return { success: false };
+  }
+};
+
 export const axTaxonomyList = async (params) => {
   try {
     const { data } = await plainHttp.get(`${ENDPOINT.TAXONOMY}/v1/taxonomy/esList`, { params });
