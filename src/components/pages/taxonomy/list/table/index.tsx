@@ -82,7 +82,7 @@ export default function TaxonListTable() {
               loading={isDownloading}
             >
               <DownloadIcon />
-              {t("observation:download.title")}
+              {"Download"}
             </Button>
           )}
         </Flex>

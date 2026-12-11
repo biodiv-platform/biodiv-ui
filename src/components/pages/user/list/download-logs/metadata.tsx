@@ -93,12 +93,27 @@ export const downloadLogsRow = (data, downloadLabel, unknown) => {
           }
         };
 
-      default:
+      case "type":
+        // only a short code like CSV / PNG, so keep it on one line without the wide text-column width
         return {
           Header: stripSpecialCharacters(item),
           accessor: item,
           Cell: ({ value }) => (
             <Text key={value} fontStyle="italic">
+              {stripTags(value)}
+            </Text>
+          )
+        };
+
+      default:
+        return {
+          Header: stripSpecialCharacters(item),
+          accessor: item,
+          // the shared table keeps cells on one line; let long text (e.g. a title) wrap
+          // instead of widening the table and pushing the Download button out of view
+          style: { whiteSpace: "normal" },
+          Cell: ({ value }) => (
+            <Text key={value} fontStyle="italic" minW="8rem" maxW="24rem" wordBreak="break-word">
               {stripTags(value)}
             </Text>
           )
