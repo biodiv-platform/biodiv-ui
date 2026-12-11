@@ -43,7 +43,7 @@ export default function TaxonListTable() {
     if (success) {
       notification(
         <>
-          {t("observation:download.success")}{" "}
+          {"Your file is being generated. When it is ready, you will be notified by email and a download link will appear in"}{" "}
           <Link href="/user/download-logs">
             {t("header:menu_secondary.more.download_logs")} <LuExternalLink />
           </Link>
