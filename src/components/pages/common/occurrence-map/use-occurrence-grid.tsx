@@ -1,4 +1,9 @@
-import { axGetGBIFGrid, axGetGBIFTaxonGrid } from "@services/external-occurrences.service";
+import {
+  axGetGBIFClassificationGrid,
+  axGetGBIFGrid,
+  axGetGBIFTaxonGrid,
+  GBIFTaxon
+} from "@services/external-occurrences.service";
 import { useMemo, useState } from "react";
 
 import OccurrenceCellSummary from "./cell-summary";
@@ -52,8 +57,10 @@ const sumCells = (cells: Record<string, OccurrenceCell>, present: string[]) =>
  *
  * @param taxonId IBP taxon whose records are shown; all records when undefined
  * @param fetchIbpGridData fetcher for the IBP observation grid ({geohash: count})
+ * @param gbifTaxa without a taxonId, GBIF records only in these taxa (a user group's
+ *   taxonomic rules); all GBIF records when undefined
  */
-export default function useOccurrenceGrid(taxonId, fetchIbpGridData) {
+export default function useOccurrenceGrid(taxonId, fetchIbpGridData, gbifTaxa?: GBIFTaxon[]) {
   const [source, setSource] = useState<OccurrenceSource>("all");
   const [totals, setTotals] = useState<Partial<Record<OccurrenceSource, OccurrenceTotals>>>({});
 
@@ -62,6 +69,8 @@ export default function useOccurrenceGrid(taxonId, fetchIbpGridData) {
     const fetchGBIFGridData = async (geoProps) => {
       const { data } = taxonId
         ? await axGetGBIFTaxonGrid(taxonId, geoProps)
+        : gbifTaxa
+        ? await axGetGBIFClassificationGrid(gbifTaxa, geoProps)
         : await axGetGBIFGrid(geoProps);
       return data;
     };
@@ -103,7 +112,7 @@ export default function useOccurrenceGrid(taxonId, fetchIbpGridData) {
         propertyMap: { count: "Count" }
       }
     }));
-  }, [taxonId]);
+  }, [taxonId, gbifTaxa]);
 
   return {
     source,

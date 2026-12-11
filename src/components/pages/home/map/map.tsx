@@ -17,6 +17,8 @@ import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
 import { useMemo } from "react";
 
+import useGroupGBIFTaxa from "./use-group-gbif-taxa";
+
 const NakshaMaplibreLayers: any = dynamic(
   () => import("naksha-components-react").then((mod: any) => mod.NakshaMaplibreLayers),
   {
@@ -77,10 +79,13 @@ export default function Map() {
     return data;
   };
 
-  // GBIF records can't be filtered by user group, so only the main portal adds them, in place
-  // of its observations layer
-  const withSources = !userGroupId && geoserverLayers.includes(OBSERVATIONS_LAYER_ID);
-  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData);
+  // GBIF records take the place of the observations layer: all of them on the main portal,
+  // and on a group's portal those in its taxonomic rules, when GBIF records can follow all
+  // its rules (see useGroupGBIFTaxa)
+  const groupGBIF = useGroupGBIFTaxa(userGroupId);
+  const withSources =
+    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) && (!userGroupId || !!groupGBIF.taxa);
+  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, groupGBIF.taxa ?? undefined);
   const occurrenceMapStyles = useOccurrenceMapStyles(withSources);
 
   // the observations layer is replaced by the layer of the source picked in the dropdown, as
@@ -93,6 +98,11 @@ export default function Map() {
         : geoserverLayers,
     [withSources, occurrenceLayerId]
   );
+
+  // naksha keeps the layers it was first given, so a group's map waits for its rules
+  if (groupGBIF.loading) {
+    return null;
+  }
 
   if (withSources) {
     return (
