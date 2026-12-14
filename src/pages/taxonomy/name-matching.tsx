@@ -5,7 +5,7 @@ import { Role } from "@interfaces/custom";
 import { axGetTaxonRanks } from "@/services/taxonomy.service";
 
 export default function NameMatching({ taxonRanksMeta }) {
-  return <NameMatchingComponent ranks={taxonRanksMeta}/>;
+  return <NameMatchingComponent ranks={taxonRanksMeta} />;
 }
 
 NameMatching.getInitialProps = async (ctx) => {

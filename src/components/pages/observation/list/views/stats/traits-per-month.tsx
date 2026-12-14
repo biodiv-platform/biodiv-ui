@@ -13,7 +13,6 @@ const LineGraph = dynamic(() => import("./line-graph"), { ssr: false });
 
 interface TraitsPerMonthProps {
   filter: any;
-  /** gets base64(); next/dynamic does not pass `ref` on to this component */
   handleRef?: any;
 }
 

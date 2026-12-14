@@ -32,7 +32,6 @@ export default function TaxonShowModal({
 
   const [taxonRanks, setTaxonRanks] = useState<any[]>([]);
 
-  // the list page's provider loads the taxon itself, so only load here when standalone
   const standaloneTaxon = useModalTaxonLoader(isStandalone ? propTaxonId : undefined);
   const modalTaxonStatus = isStandalone ? standaloneTaxon.status : context.modalTaxonStatus;
   const reloadModalTaxon = isStandalone ? standaloneTaxon.reload : context.reloadModalTaxon;
@@ -103,7 +102,8 @@ export default function TaxonShowModal({
                 </Button>
               }
             >
-              Its details, synonyms and activity can't be shown. Check your connection and retry.
+              Its details, synonyms and activity can&apos;t be shown. Check your connection and
+              retry.
             </Alert>
           )}
           <TaxonModalTabs />

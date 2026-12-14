@@ -52,6 +52,7 @@ export function FilterCheckboxes({
               {valueIcon && (
                 <Image
                   src={getTraitIcon(valueIcon, 20)}
+                  alt=""
                   boxSize="1.25rem"
                   objectFit="contain"
                   display="inline"

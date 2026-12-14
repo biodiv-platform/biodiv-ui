@@ -1,4 +1,4 @@
-export default {
+const ACTIVITY_TYPE = {
   ADDED_A_COMMENT: "Added a comment",
   ADDED_A_FACT: "Added a fact",
   ADDED_COMMON_NAME: "Added common name",
@@ -37,3 +37,5 @@ export default {
   PAGE_UPDATED: "Page updated",
   UPDATE_TAXON_ID: "Updated taxon id"
 };
+
+export default ACTIVITY_TYPE;

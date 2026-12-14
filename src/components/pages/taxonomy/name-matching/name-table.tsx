@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/dialog";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
 
-// "create" ignores the match and exports the row as unmatched (TaxonConceptId = CREATE)
 type MatchAction = "match" | "update" | "create";
 
 const ACTION_OPTIONS: { value: MatchAction; label: string }[] = [
@@ -27,13 +26,8 @@ const ACTION_OPTIONS: { value: MatchAction; label: string }[] = [
   { value: "create", label: "Create" }
 ];
 
-// Rows rendered at a time; large files can have thousands of names
 const PAGE_SIZE = 100;
 
-/**
- * For a match that is a synonym: the accepted name(s) it points to. The backend adds
- * them to the match as acceptedNames ({ id, name, rank, status, position }).
- */
 const AcceptedNameInfo = ({ match, compact = false }: { match: any; compact?: boolean }) => {
   const taxa: any[] = Array.isArray(match?.acceptedNames) ? match.acceptedNames : [];
 
@@ -56,36 +50,36 @@ const AcceptedNameInfo = ({ match, compact = false }: { match: any; compact?: bo
         {taxa.length > 1 ? "Accepted names:" : "Accepted name:"}
       </Text>
       {taxa.map((taxon, i) => (
-          <Box as="span" key={taxon?.id ?? i} display="inline-block" mr={4}>
-            {taxon?.name ? (
-              <>
-                <Text as="span" fontWeight="semibold">
-                  {taxon.name}
-                </Text>
-                {taxon.rank && (
-                  <Badge ml={2} size="sm">
-                    {taxon.rank}
-                  </Badge>
-                )}
-                {taxon.status && (
-                  <Badge ml={1} size="sm" colorPalette={TAXON_BADGE_COLORS[taxon.status]}>
-                    {taxon.status}
-                  </Badge>
-                )}
-                {taxon.position && (
-                  <Badge ml={1} size="sm" colorPalette={TAXON_BADGE_COLORS[taxon.position]}>
-                    {taxon.position}
-                  </Badge>
-                )}
-                <Text as="span" ml={2} color="gray.500">
-                  {`(ID ${taxon.id})`}
-                </Text>
-              </>
-            ) : (
-              <Text as="span" color="red.600">{`ID ${taxon?.id} (not found)`}</Text>
-            )}
-          </Box>
-        ))}
+        <Box as="span" key={taxon?.id ?? i} display="inline-block" mr={4}>
+          {taxon?.name ? (
+            <>
+              <Text as="span" fontWeight="semibold">
+                {taxon.name}
+              </Text>
+              {taxon.rank && (
+                <Badge ml={2} size="sm">
+                  {taxon.rank}
+                </Badge>
+              )}
+              {taxon.status && (
+                <Badge ml={1} size="sm" colorPalette={TAXON_BADGE_COLORS[taxon.status]}>
+                  {taxon.status}
+                </Badge>
+              )}
+              {taxon.position && (
+                <Badge ml={1} size="sm" colorPalette={TAXON_BADGE_COLORS[taxon.position]}>
+                  {taxon.position}
+                </Badge>
+              )}
+              <Text as="span" ml={2} color="gray.500">
+                {`(ID ${taxon.id})`}
+              </Text>
+            </>
+          ) : (
+            <Text as="span" color="red.600">{`ID ${taxon?.id} (not found)`}</Text>
+          )}
+        </Box>
+      ))}
     </Box>
   );
 };
@@ -104,13 +98,10 @@ const NameTable = ({
   canUpdate = undefined,
   canCreate = undefined
 }: {
-  /** Rows to show (may be a filtered subset of the full list) */
   finalResult: any[];
   selectedColumn: number | null;
   uploadResult: any[];
-  /** Removes this row from the full list */
   onDeleteRow: (row: any) => void;
-  /** Replaces this row with `next` in the full list */
   onUpdateRow: (row: any, next: any) => void;
   synonym?: boolean;
   cname?: boolean;
@@ -124,15 +115,12 @@ const NameTable = ({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const { t } = useTranslation();
 
-  // Action column only shows when the parent passes both handlers (Given Names tab)
   const showAction = Boolean(getAction && onActionChange);
 
-  // Accepted name of synonym matches: Given Names and Synonyms tabs only
   const showAccepted = !cname && !hierarchy;
 
   const getMatches = (item): any[] => uploadResult[item[4]]?.[1] ?? [];
 
-  // Options available for a row; "match" is always available
   const getAvailableActions = (item) =>
     ACTION_OPTIONS.filter(({ value }) => {
       if (value === "update") return !canUpdate || canUpdate(item);
@@ -146,16 +134,13 @@ const NameTable = ({
     if (cname) {
       return Object.entries(item[1]).length > 0 ? "green.50" : "red.50";
     }
-    // Rows marked "create" are treated as unmatched
     if (isMarkedCreate(item)) return "red.50";
     const matchCount = getMatches(item).length;
     if (matchCount === 0) return "red.50";
     if (matchCount === 1) return "green.50";
-    return "yellow.50"; // multiple matches / ambiguous
+    return "yellow.50";
   };
 
-  // Picks one of several matches. The backend sends speciesId with each match;
-  // only call the species service if it is missing.
   const selectOption = async (item, option) => {
     let speciesId = option?.speciesId;
     if (speciesId === undefined) {
@@ -372,11 +357,7 @@ const NameTable = ({
         </Box>
       )}
 
-      {/* One dialog for the whole table instead of one per row */}
-      <DialogRoot
-        open={rowToDelete !== null}
-        onOpenChange={(e) => !e.open && setRowToDelete(null)}
-      >
+      <DialogRoot open={rowToDelete !== null} onOpenChange={(e) => !e.open && setRowToDelete(null)}>
         <DialogBackdrop>
           <DialogContent>
             <DialogHeader fontSize="lg" fontWeight="bold">

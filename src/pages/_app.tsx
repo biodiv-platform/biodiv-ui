@@ -73,7 +73,10 @@ function MainApp({
       // 1. Any select missing aria-label and title
       document.querySelectorAll("select:not([aria-label]):not([title])").forEach((el) => {
         const isMap = el.closest("#mapv") || el.closest(".naksha") || el.closest(".map-container");
-        el.setAttribute("aria-label", isMap ? "Map style" : (el.getAttribute("name") || "Select option"));
+        el.setAttribute(
+          "aria-label",
+          isMap ? "Map style" : el.getAttribute("name") || "Select option"
+        );
       });
 
       // 2. Any iframe missing title
@@ -164,7 +167,15 @@ function MainApp({
       <ChakraProvider value={customTheme}>
         <Toaster />
         <GlobalStateProvider
-          initialState={{ user, domain, groups, currentGroup, languageId, announcement, nameMatchingFile }}
+          initialState={{
+            user,
+            domain,
+            groups,
+            currentGroup,
+            languageId,
+            announcement,
+            nameMatchingFile
+          }}
         >
           <Metadata />
           <div

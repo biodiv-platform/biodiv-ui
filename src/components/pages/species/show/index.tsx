@@ -68,30 +68,54 @@ import TaxonEditModal from "./taxon-edit-modal";
 import { ReferenceListItem } from "./url-utils";
 import { SpeciesProvider } from "./use-species";
 
+type SpeciesPermissions = {
+  isContributor: boolean;
+  isFollower: boolean | null;
+  isAdmin: boolean;
+};
+
+const DEFAULT_PERMISSIONS: SpeciesPermissions = {
+  isContributor: false,
+  isFollower: null,
+  isAdmin: false
+};
+
 export default function SpeciesShowPageComponent({ species: initialSpecies, licensesList }) {
   console.debug("Species", initialSpecies);
   const { languageId, user } = useGlobalState();
-  const [permissions, setPermissions] = useState({
-    isContributor: false,
-    isFollower: null,
-    isAdmin: false
-  });
+  const userId = user?.id;
+  const speciesId = initialSpecies.species.id;
+  const permissionsKey = `${userId}:${speciesId}`;
 
-  // Fetched in the browser because the page HTML is cached at the CDN for all visitors
+  const [fetchedPermissions, setFetchedPermissions] = useState<{
+    key: string;
+    value: SpeciesPermissions;
+  } | null>(null);
+
   useEffect(() => {
-    if (!user?.id) {
-      setPermissions({ isContributor: false, isFollower: null, isAdmin: false });
-      return;
-    }
+    if (!userId) return;
+    let cancelled = false;
     const isAdmin = hasAccess([Role.Admin]);
-    axCheckSpeciesPermission(null, initialSpecies.species.id).then(({ data }) =>
-      setPermissions({
-        isContributor: data.isContributor || isAdmin,
-        isFollower: data.isFollower || null,
-        isAdmin
-      })
-    );
-  }, [user?.id, initialSpecies.species.id]);
+    axCheckSpeciesPermission(null, speciesId).then(({ data }) => {
+      if (cancelled) return;
+      setFetchedPermissions({
+        key: `${userId}:${speciesId}`,
+        value: {
+          isContributor: data.isContributor || isAdmin,
+          isFollower: data.isFollower || null,
+          isAdmin
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, speciesId]);
+
+  const permissions =
+    userId && fetchedPermissions?.key === permissionsKey
+      ? fetchedPermissions.value
+      : DEFAULT_PERMISSIONS;
   const { open: isAddOpen, onOpen: onAddOpen, onClose: onAddClose } = useDisclosure();
   const { open: isEditOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
   const {
@@ -102,6 +126,12 @@ export default function SpeciesShowPageComponent({ species: initialSpecies, lice
 
   const [selectedReference, setSelectedReference] = useState<Reference | null>(null);
   const [species, setSpecies] = useState(initialSpecies);
+
+  const [speciesLanguageId, setSpeciesLanguageId] = useState(languageId);
+  if (speciesLanguageId !== languageId) {
+    setSpeciesLanguageId(languageId);
+    setSpecies(initialSpecies);
+  }
   const { t } = useTranslation();
 
   const fieldsRender = useMemo(
@@ -112,10 +142,6 @@ export default function SpeciesShowPageComponent({ species: initialSpecies, lice
   const temporalObservedRef = useRef<{ base64: () => Promise<string> } | null>(null);
   const traitsPerMonthRef = useRef<{ base64: () => Promise<string> } | null>(null);
   const observationsMap = useRef<{ captureMapAsBase64: () => Promise<string> } | null>(null);
-
-  useEffect(() => {
-    setSpecies(initialSpecies);
-  }, [languageId]);
 
   const formRef = useForm<any>({
     resolver: yupResolver(
@@ -245,10 +271,10 @@ export default function SpeciesShowPageComponent({ species: initialSpecies, lice
     }
   };
 
-  const languagesData = useMemo(() => {
-    const commonNames = species.taxonomicNames?.commonNames || [];
+  const commonNames = species.taxonomicNames?.commonNames;
 
-    return commonNames.reduce((acc, curr) => {
+  const languagesData = useMemo(() => {
+    return (commonNames || []).reduce((acc, curr) => {
       if (!curr?.name) return acc;
 
       const languageName = curr?.language?.name || "Other";
@@ -260,7 +286,7 @@ export default function SpeciesShowPageComponent({ species: initialSpecies, lice
       acc[languageName].push(curr.name);
       return acc;
     }, {});
-  }, [species.taxonomicNames?.commonNames]);
+  }, [commonNames]);
 
   function convertToSimpleStructure(originalData) {
     const SPECIAL_FIELD_IDS = {
@@ -349,8 +375,6 @@ export default function SpeciesShowPageComponent({ species: initialSpecies, lice
       duration: Infinity,
       closable: false
     });
-    // a chart that isn't on the page (no data yet, or not scrolled into view) is left out of the
-    // PDF rather than stopping it
     const chartBase64 = await temporalObservedRef.current?.base64?.();
     const traitsBase64 = await traitsPerMonthRef.current?.base64?.();
     const mapBase64 = await observationsMap.current?.captureMapAsBase64?.();

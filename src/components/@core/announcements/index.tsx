@@ -1,22 +1,17 @@
 import { Box, Button, CloseButton, Flex, Link } from "@chakra-ui/react";
 import SITE_CONFIG from "@configs/site-config";
 import { ENDPOINT } from "@static/constants";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LuBell, LuChevronLeft, LuChevronRight, LuDownload } from "react-icons/lu";
 
 import useGlobalState from "@/hooks/use-global-state";
 import { AnnouncementType } from "@/interfaces/utility";
 import { getInjectableHTML } from "@/utils/text";
 
-/** Id used for the "name matching file is ready" item so it never clashes with a real announcement */
 const NAME_MATCHING_ID = -1;
 
 type AnnouncementItem = AnnouncementType & { fileName?: string; fileUrl?: string };
 
-/**
- * Builds the banner item for the user's latest name-matching result, or null if there is none.
- * Like the other announcements, closing it only hides it until the next visit (page load).
- */
 const buildNameMatchingItem = (nameMatchingFile): AnnouncementItem | null => {
   if (!nameMatchingFile?.filePath) return null;
 
@@ -34,28 +29,30 @@ export default function Announcement() {
   const { open, setOpen, announcement, nameMatchingFile, languageId } = useGlobalState();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  // Initialize synchronously from SSR announcement so the banner renders in initial HTML without CLS
-  const [filteredAnnouncements, setFilteredAnnouncements] = useState<AnnouncementItem[]>(() =>
-    open && Array.isArray(announcement) ? announcement : []
-  );
+  const [dismissedIds, setDismissedIds] = useState<Array<AnnouncementItem["id"]>>([]);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const CYCLE_SPEED = 5000;
 
-  // Initialize filtered announcements when announcements or the name-matching file change.
-  // The name-matching notice goes first so the user sees it straight away.
-  useEffect(() => {
-    if (open == true) {
-      const nameMatchingItem = buildNameMatchingItem(nameMatchingFile);
-      const announcements = Array.isArray(announcement) ? announcement : [];
-      setFilteredAnnouncements(
-        nameMatchingItem ? [nameMatchingItem, ...announcements] : announcements
-      );
-      setCurrentIndex(0);
-    }
+  const allAnnouncements = useMemo<AnnouncementItem[]>(() => {
+    if (!open) return [];
+    const nameMatchingItem = buildNameMatchingItem(nameMatchingFile);
+    const announcements = Array.isArray(announcement) ? announcement : [];
+    return nameMatchingItem ? [nameMatchingItem, ...announcements] : announcements;
   }, [announcement, nameMatchingFile, open]);
 
-  // Auto-rotation effect
+  const [prevAllAnnouncements, setPrevAllAnnouncements] = useState(allAnnouncements);
+  if (prevAllAnnouncements !== allAnnouncements) {
+    setPrevAllAnnouncements(allAnnouncements);
+    setDismissedIds([]);
+    setCurrentIndex(0);
+  }
+
+  const filteredAnnouncements = useMemo(
+    () => allAnnouncements.filter((item) => !dismissedIds.includes(item.id)),
+    [allAnnouncements, dismissedIds]
+  );
+
   useEffect(() => {
     if (open && filteredAnnouncements && filteredAnnouncements.length > 1 && !isPaused) {
       intervalRef.current = setInterval(() => {
@@ -87,11 +84,11 @@ export default function Announcement() {
       setOpen(false);
     } else {
       // Remove current announcement from the filtered list
-      const newAnnouncements = filteredAnnouncements.filter((_, index) => index !== currentIndex);
-      setFilteredAnnouncements(newAnnouncements);
+      const remainingCount = filteredAnnouncements.length - 1;
+      setDismissedIds((prev) => [...prev, filteredAnnouncements[currentIndex].id]);
       // Adjust current index if needed
-      if (currentIndex >= newAnnouncements.length) {
-        setCurrentIndex(newAnnouncements.length - 1);
+      if (currentIndex >= remainingCount) {
+        setCurrentIndex(remainingCount - 1);
       }
     }
   };

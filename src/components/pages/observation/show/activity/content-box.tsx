@@ -77,7 +77,6 @@ const ContentBox = ({ activity }: { activity: ShowActivityIbp }) => {
       return <CommentRender html={activity?.activityIbp?.activityDescription} />;
 
     case ACTIVITY_TYPE.TAXON_UPDATED:
-      // Batch upload: "Taxon updated : <name>" then one "Field: old --> new" per line
       const changeLines = (activity?.activityIbp?.activityDescription || "")
         .split("\n")
         .map((line) => line.trim())

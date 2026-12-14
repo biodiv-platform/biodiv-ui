@@ -12,9 +12,6 @@ export function TaxonActivityTab() {
   const { modalTaxon, modalTaxonStatus } = useTaxonFilter();
   const boxRef = useRef<HTMLDivElement>(null);
 
-  // Says in the console why the tab is blank, when it is: either the taxon details didn't load
-  // (no `modalTaxon.id`, so Activity isn't rendered) or LazyLoad still thinks its content is
-  // off-screen and shows only its empty placeholder.
   useEffect(() => {
     if (modalTaxonStatus === "error") {
       console.warn(
@@ -33,7 +30,6 @@ export function TaxonActivityTab() {
       console.warn(
         `${LOG_PREFIX} blank: LazyLoad has not rendered the activity for taxon ${modalTaxon.id}; it thinks it is off-screen. Forcing a visibility check.`
       );
-      // ask LazyLoad to look again, then report whether that brought the activity back
       forceCheck();
       setTimeout(() => {
         console.warn(
@@ -47,7 +43,6 @@ export function TaxonActivityTab() {
     return () => clearTimeout(timer);
   }, [modalTaxon?.id]);
 
-  // a failed load is reported above the tabs with a Retry button
   return (
     <Box pt={4} ref={boxRef}>
       {modalTaxonStatus === "loading" && (

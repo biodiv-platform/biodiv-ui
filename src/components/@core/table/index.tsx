@@ -1,7 +1,7 @@
 import { Box, chakra, Table } from "@chakra-ui/react";
 import useTranslation from "next-translate/useTranslation";
 import * as React from "react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LuMoveDown, LuMoveUp } from "react-icons/lu";
 import { useRowSelect, useSortBy, useTable } from "react-table";
 
@@ -21,9 +21,6 @@ interface BasicTableProps {
   getCheckboxProps?: any;
   isSelectable?;
   onSelectionChange?;
-  /** Start in "select all" mode: every row, including rows loaded later (e.g. infinite scroll),
-   * is selected. Unticking a row keeps "select all" on and reports it in `excludedRows`;
-   * unticking the header turns "select all" off */
   defaultSelectAll?: boolean;
 }
 
@@ -53,47 +50,46 @@ export function BasicTable({
 }: BasicTableProps) {
   const { t } = useTranslation();
 
-  // `true` while "select all" is active, so newly loaded rows get selected as well
   const selectAllMode = useRef<boolean>(!!defaultSelectAll);
 
-  // Keep existing selections when rows are only appended (infinite scroll),
-  // reset them when the list is replaced (e.g. filter change)
   const dataLength = data?.length || 0;
-  const prevDataLength = useRef(0);
-  const isAppend = prevDataLength.current > 0 && dataLength >= prevDataLength.current;
+
+  const [dataSnapshot, setDataSnapshot] = useState({ data, prevLength: 0 });
+  if (dataSnapshot.data !== data) {
+    setDataSnapshot({ data, prevLength: dataSnapshot.data?.length || 0 });
+  }
+  const isAppend = dataSnapshot.prevLength > 0 && dataLength >= dataSnapshot.prevLength;
 
   const tableProps = useMemo(
-    () =>
-      isSelectable
-        ? [
-            useRowSelect,
-            (hooks) => {
-              hooks.visibleColumns.push((columns) => [
-                {
-                  id: "selection",
-                  disableSortBy: true,
-                  Header: (props) => {
-                    const toggleProps = props.getToggleAllRowsSelectedProps();
-                    return (
-                      <IndeterminateCheckbox
-                        {...toggleProps}
-                        {...getCheckboxProps?.("header")}
-                        onChange={(e) => {
-                          selectAllMode.current = e.target.checked;
-                          toggleProps.onChange(e);
-                        }}
-                      />
-                    );
-                  },
-                  Cell: ({ row }) => <IndeterminateCheckbox {...row.getToggleRowSelectedProps()} />,
-                  style: { width: "16px" }
-                },
-                ...columns
-              ]);
-            }
-          ]
-        : [],
-    []
+    () => [
+      useRowSelect,
+      (hooks) => {
+        if (!isSelectable) return;
+        hooks.visibleColumns.push((columns) => [
+          {
+            id: "selection",
+            disableSortBy: true,
+            Header: (props) => {
+              const toggleProps = props.getToggleAllRowsSelectedProps();
+              return (
+                <IndeterminateCheckbox
+                  {...toggleProps}
+                  {...props.getCheckboxProps?.("header")}
+                  onChange={(e) => {
+                    selectAllMode.current = e.target.checked;
+                    toggleProps.onChange(e);
+                  }}
+                />
+              );
+            },
+            Cell: ({ row }) => <IndeterminateCheckbox {...row.getToggleRowSelectedProps()} />,
+            style: { width: "16px" }
+          },
+          ...columns
+        ]);
+      }
+    ],
+    [isSelectable]
   );
 
   const {
@@ -111,28 +107,48 @@ export function BasicTable({
     ...tableProps
   );
 
-  // While select-all mode is on, select newly loaded rows (leaving rows the user unticked alone)
+  const latest = useRef({
+    data,
+    isSelectable,
+    onSelectionChange,
+    toggleRowSelected,
+    toggleAllRowsSelected
+  });
   useEffect(() => {
-    const prev = prevDataLength.current;
-    prevDataLength.current = dataLength;
-    if (!isSelectable || !selectAllMode.current || !dataLength) return;
+    latest.current = {
+      data,
+      isSelectable,
+      onSelectionChange,
+      toggleRowSelected,
+      toggleAllRowsSelected
+    };
+  });
+
+  const lastSyncedLength = useRef(0);
+
+  useEffect(() => {
+    const current = latest.current;
+    const prev = lastSyncedLength.current;
+    lastSyncedLength.current = dataLength;
+    if (!current.isSelectable || !selectAllMode.current || !dataLength) return;
 
     if (prev > 0 && dataLength > prev) {
-      for (let i = prev; i < dataLength; i++) toggleRowSelected(String(i), true);
+      for (let i = prev; i < dataLength; i++) current.toggleRowSelected(String(i), true);
     } else if (!(prev > 0 && dataLength >= prev)) {
-      toggleAllRowsSelected(true);
+      current.toggleAllRowsSelected(true);
     }
   }, [dataLength]);
 
   useEffect(() => {
-    if (isSelectable) {
-      const selectedRows = Object.keys(state.selectedRowIds)
-        .map((index) => data[index])
-        .filter(Boolean);
-      const selectAll = selectAllMode.current;
-      const excludedRows = selectAll ? data.filter((_, i) => !state.selectedRowIds[i]) : [];
-      onSelectionChange(selectedRows, { selectAll, excludedRows });
-    }
+    const current = latest.current;
+    if (!current.isSelectable) return;
+    const selectedRowIds = state.selectedRowIds;
+    const selectedRows = Object.keys(selectedRowIds)
+      .map((index) => current.data[index])
+      .filter(Boolean);
+    const selectAll = selectAllMode.current;
+    const excludedRows = selectAll ? current.data.filter((_, i) => !selectedRowIds[i]) : [];
+    current.onSelectionChange?.(selectedRows, { selectAll, excludedRows });
   }, [state.selectedRowIds]);
 
   return data?.length ? (

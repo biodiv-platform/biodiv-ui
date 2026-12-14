@@ -3,7 +3,14 @@ import { axCheckUserGroupMember } from "@services/app.service";
 import { axGetTree } from "@services/app.service";
 import { AUTHWALL } from "@static/events";
 import { getParsedUser } from "@utils/auth";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore
+} from "react";
 import { useListener } from "react-gbus";
 import { useDeepCompareMemo } from "use-deep-compare";
 
@@ -43,6 +50,15 @@ interface GlobalStateProviderProps {
   children;
 }
 
+const fetchPageTree = async (userGroupId, languageId) => {
+  const { data } = await axGetTree({ userGroupId, languageId });
+  return data;
+};
+
+const subscribeToCookie = () => () => {};
+const getCookieSnapshot = () => document.cookie;
+const getServerCookieSnapshot = () => null;
+
 const GlobalStateContext = createContext<GlobalStateContextProps>({} as GlobalStateContextProps);
 
 export const GlobalStateProvider = ({ initialState, children }: GlobalStateProviderProps) => {
@@ -56,68 +72,82 @@ export const GlobalStateProvider = ({ initialState, children }: GlobalStateProvi
 
   const isLoggedIn = useMemo(() => !!user.id, [user]);
 
-  // _app refetches the latest name-matching file on every navigation; keep state in step with it
-  useEffect(() => {
-    setNameMatchingFile(initialState.nameMatchingFile || null);
-  }, [initialState.nameMatchingFile?.fileName]);
+  const languageId = initialState.languageId;
+  const currentGroupId = initialState.currentGroup?.id;
+  const currentGroupGroupId = initialState.currentGroup?.groupId;
+  const userId = user?.id;
 
-  const fetchIsCurrentGroupMember = async () => {
+  const incomingNameMatchingFile = initialState.nameMatchingFile;
+  const [syncedNameMatchingFileName, setSyncedNameMatchingFileName] = useState(
+    incomingNameMatchingFile?.fileName
+  );
+  if (syncedNameMatchingFileName !== incomingNameMatchingFile?.fileName) {
+    setSyncedNameMatchingFileName(incomingNameMatchingFile?.fileName);
+    setNameMatchingFile(incomingNameMatchingFile || null);
+  }
+
+  useEffect(() => {
     if (!isLoggedIn) return;
-
-    const isCurrentGroupMember = await axCheckUserGroupMember(initialState.currentGroup?.id);
-    setIsCurrentGroupMember(isCurrentGroupMember);
-  };
-
-  useEffect(() => {
-    fetchIsCurrentGroupMember();
-  }, [initialState.currentGroup, user]);
+    let ignore = false;
+    axCheckUserGroupMember(currentGroupId).then((isMember) => {
+      if (!ignore) setIsCurrentGroupMember(isMember);
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [currentGroupId, isLoggedIn, userId]);
 
   const getPageTree = async () => {
     try {
-      const { data } = await axGetTree({
-        userGroupId: initialState.currentGroup?.groupId,
-        languageId: initialState.languageId
-      });
-      setPages(data);
+      setPages(await fetchPageTree(currentGroupGroupId, languageId));
     } catch (e) {
       console.error(e);
     }
   };
 
   useEffect(() => {
-    getPageTree();
-  }, [initialState.currentGroup?.id, initialState.languageId]);
-
-  // Fetch homeInfo when languageId or currentGroup changes
-  const fetchSiteInfo = async () => {
-    try {
-      const languageId = initialState.languageId;
-
-      // Fetch global home info
-      const response = await axGetSiteInfo(languageId);
-
-      setSiteInfo(response.data);
-    } catch (e) {
-      console.error("Error fetching home info:", e);
-    }
-  };
+    let ignore = false;
+    fetchPageTree(currentGroupGroupId, languageId)
+      .then((data) => {
+        if (!ignore) setPages(data);
+      })
+      .catch((e) => console.error(e));
+    return () => {
+      ignore = true;
+    };
+  }, [currentGroupGroupId, languageId]);
 
   useEffect(() => {
-    fetchSiteInfo();
-  }, [initialState.languageId]);
+    let ignore = false;
+    axGetSiteInfo(languageId)
+      .then((response) => {
+        if (!ignore) setSiteInfo(response.data);
+      })
+      .catch((e) => console.error("Error fetching home info:", e));
+    return () => {
+      ignore = true;
+    };
+  }, [languageId]);
 
-  // The server-rendered user can be empty or stale (CDN-cached pages), and a client-side navigation
-  // after login/logout brings a new one; the cookie is the source of truth
-  useEffect(() => {
+  const initialUserId = initialState.user?.id;
+  const cookie = useSyncExternalStore(
+    subscribeToCookie,
+    getCookieSnapshot,
+    getServerCookieSnapshot
+  );
+  const [cookieSyncedFor, setCookieSyncedFor] = useState<{ initialUserId } | null>(null);
+  if (cookie !== null && (!cookieSyncedFor || cookieSyncedFor.initialUserId !== initialUserId)) {
+    setCookieSyncedFor({ initialUserId });
     const cookieUser = getParsedUser();
-    setUser((current) => (cookieUser.id !== current.id ? cookieUser : current));
-  }, [initialState.user?.id]);
+    if (cookieUser.id !== user.id) {
+      setUser(cookieUser);
+    }
+  }
 
   useListener(() => {
     setUser(getParsedUser());
   }, [AUTHWALL.SUCCESS]);
 
-  // to avoid unnecessary re-renders
   const valueMemo = useDeepCompareMemo(
     () => ({
       groups: initialState.groups,

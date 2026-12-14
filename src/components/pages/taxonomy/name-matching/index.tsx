@@ -31,13 +31,11 @@ type TaxonData = {
   rank: string;
   status: string;
   position: string;
-  // Species page id for this taxon, filled in by the backend (null if none)
   speciesId?: number | null;
 };
 
 type ResultRow = [string, TaxonData, any | null, boolean, number];
 
-// "create" ignores the match and exports the row as unmatched (TaxonConceptId = CREATE)
 export type MatchAction = "match" | "update" | "create";
 
 const ACCEPT_STRING =
@@ -45,14 +43,11 @@ const ACCEPT_STRING =
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-// ExcelJS is large (~1 MB); load it only when a file is read or exported
 const newWorkbook = async () => {
   const { Workbook } = await import("exceljs");
   return new Workbook();
 };
 
-// Returns a setter-based remover / replacer that works on the FULL list by row identity,
-// so editing or deleting while a filter is active never drops the hidden rows
 const removeRowFrom =
   <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>) =>
   (row: T) =>
@@ -63,21 +58,16 @@ const replaceRowIn =
   (row: T, next: T) =>
     setter((prev) => prev.map((r) => (r === row ? next : r)));
 
-// Key used for the Source column in the Given Names sheet.
-// Prefixed so it never collides with an uploaded column that is also named "Source".
 const SOURCE_COLUMN_KEY = "__source";
 
-// Filters that only make sense for tabs with taxon matches (not Common names)
 const TAXON_ONLY_FILTERS = ["Single Matched", "Multiple Matched"];
 
-// Options for the separate status filter (matched taxon status)
 const STATUS_FILTERS = [
   { value: "All", label: "All statuses" },
   { value: "ACCEPTED", label: "Accepted" },
   { value: "SYNONYM", label: "Synonym" }
 ];
 
-// Pure helpers — no hooks, no component state — safe at module scope
 const updateColumnMapping = (
   setColumnMapping: React.Dispatch<React.SetStateAction<[number, string][]>>,
   colIndex: number,
@@ -108,13 +98,11 @@ const buildHeaderMatchMap = (ranks: { name: string }[]) => {
   return map;
 };
 
-// Strips the "|<index>" suffix that is added to headers read from the uploaded file
 const stripHeaderIndex = (header: string) => header.replace(/\|\d+$/, "");
 
 const hasStatus = (value: TaxonData | undefined, status: string) =>
   (value?.status ?? "").toUpperCase() === status;
 
-// Applies the selected filter to a Given Names / Synonyms / Hierarchy result list
 const filterTaxonRows = (
   rows: ResultRow[],
   rawResult: [string, TaxonData[]][],
@@ -135,11 +123,9 @@ const filterTaxonRows = (
   }
 };
 
-// Applies the status filter on top of the match filter; "All" keeps every row
 const filterByStatus = (rows: ResultRow[], statusFilter: string): ResultRow[] =>
   statusFilter === "All" ? rows : rows.filter(([, value]) => hasStatus(value, statusFilter));
 
-// Common names have no status / match count, so only All / Matched / Unmatched apply
 const filterCnameRows = (rows: [string, any][], filter: string) => {
   switch (filter) {
     case "Matched":
@@ -168,18 +154,12 @@ export default function NameMatchingComponent({ ranks }) {
   const [activeTab, setActiveTab] = useState("names");
   const [filter, setFilter] = useState<string>("All");
   const [statusFilter, setStatusFilter] = useState<string>("All");
-  // Per-record action for Given Names, keyed by upload index + row key
   const [rowActions, setRowActions] = useState<Record<string, MatchAction>>({});
-  // Upload stage on step 1:
-  //  "submit"    -> original file is sent for async matching; result is emailed to the user
-  //  "processed" -> the emailed (processed) file is uploaded and the results are shown
   const [uploadStage, setUploadStage] = useState<"submit" | "processed">("submit");
-  // True once the original file has been accepted for async processing
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { t } = useTranslation();
   const { nameMatchingFile } = useGlobalState();
 
-  // Counts come from the rows currently in the table, so deleted rows are not counted
   const matchStats = useMemo(() => {
     const countRows = (rows: ResultRow[], raw: [string, TaxonData[]][]) => ({
       matched: rows.filter((row) => (raw[row[4]]?.[1]?.length ?? 0) > 0).length,
@@ -212,7 +192,6 @@ export default function NameMatchingComponent({ ranks }) {
     cnameResult
   ]);
 
-  // Column mapper options: base fields, then ranks high to low (taxonomic hierarchy order)
   const options = useMemo(() => {
     const rankOptions = [...ranks]
       .sort((a, b) => (b.rankValue ?? 0) - (a.rankValue ?? 0))
@@ -224,13 +203,11 @@ export default function NameMatchingComponent({ ranks }) {
 
   const getRowActionKey = (row: ResultRow) => `${row[4]}|${row[0]}`;
 
-  // Name from the uploaded file for a Given Names row
   const getUploadedName = useCallback(
     (row: ResultRow) => row[0].slice(0, -1).split("#")[selectedColumn ? selectedColumn : 0] ?? "",
     [selectedColumn]
   );
 
-  // Update is only allowed when there is a match and its name differs from the uploaded name
   const canUpdate = useCallback(
     (row: ResultRow) => {
       const matchedName = row[1]?.name;
@@ -240,10 +217,8 @@ export default function NameMatchingComponent({ ranks }) {
     [getUploadedName]
   );
 
-  // Create is allowed whenever there is a match to override
   const canCreate = useCallback((row: ResultRow) => !!row[1], []);
 
-  // Falls back to "match" if the row is no longer eligible for the chosen action
   const getRowAction = useCallback(
     (row: ResultRow): MatchAction => {
       const action = rowActions[getRowActionKey(row)] ?? "match";
@@ -260,7 +235,6 @@ export default function NameMatchingComponent({ ranks }) {
     []
   );
 
-  // Filtered rows per tab, recomputed only when their inputs change
   const filteredNames = useMemo(
     () => filterByStatus(filterTaxonRows(finalResult, uploadResult, filter), statusFilter),
     [finalResult, uploadResult, filter, statusFilter]
@@ -275,10 +249,8 @@ export default function NameMatchingComponent({ ranks }) {
     [finalHierResult, hierResult, filter, statusFilter]
   );
 
-  // Given Names rows (in the current filter) that can be switched to Update
   const updatableNames = useMemo(() => filteredNames.filter(canUpdate), [filteredNames, canUpdate]);
 
-  // Sets the action to Update for every eligible row in the current filter
   const setAllToUpdate = () =>
     setRowActions((prev) => {
       const next = { ...prev };
@@ -288,10 +260,12 @@ export default function NameMatchingComponent({ ranks }) {
       return next;
     });
 
-  // Row delete / update handlers for each tab, applied to the full (unfiltered) lists
   const rowHandlers = useMemo(
     () => ({
-      names: { onDeleteRow: removeRowFrom(setFinalResult), onUpdateRow: replaceRowIn(setFinalResult) },
+      names: {
+        onDeleteRow: removeRowFrom(setFinalResult),
+        onUpdateRow: replaceRowIn(setFinalResult)
+      },
       synonyms: {
         onDeleteRow: removeRowFrom(setFinalSynonymResult),
         onUpdateRow: replaceRowIn(setFinalSynonymResult)
@@ -310,15 +284,11 @@ export default function NameMatchingComponent({ ranks }) {
 
   const handleTabChange = (value: string) => {
     setActiveTab(value);
-    // Common names don't support the taxon-only filters
     if (value === "common" && TAXON_ONLY_FILTERS.includes(filter)) {
       setFilter("All");
     }
   };
 
-  // Wraps the export so a failure shows a message instead of silently doing nothing
-  // Accepted name(s) of a synonym match, from the backend's acceptedNames
-  // ([{ id, name }]); "" for a match that isn't a synonym
   const acceptedNamesText = (match): string =>
     Array.isArray(match?.acceptedNames)
       ? match.acceptedNames
@@ -333,9 +303,13 @@ export default function NameMatchingComponent({ ranks }) {
     } catch (e) {
       console.error("Name matching export failed:", e);
       notification(
-        t("taxon:name_matching.download_error", {}, {
-          default: "Could not create the Excel file. Please try again."
-        })
+        t(
+          "taxon:name_matching.download_error",
+          {},
+          {
+            default: "Could not create the Excel file. Please try again."
+          }
+        )
       );
     }
   };
@@ -343,10 +317,8 @@ export default function NameMatchingComponent({ ranks }) {
   const buildAndDownloadExcel = async () => {
     const workbook = await newWorkbook();
 
-    // Given Names only: Source holds the uploaded name when the record's action is Update
     const getSourceValue = (name) => (getRowAction(name) === "update" ? getUploadedName(name) : "");
 
-    // Helper to build one sheet, reused for names/synonyms/cname
     const buildNameSheet = (
       sheetName: string,
       data,
@@ -400,10 +372,6 @@ export default function NameMatchingComponent({ ranks }) {
                     { header: "TargetPosition", key: "TargetPosition" },
                     { header: "TargetRank", key: "TargetRank" },
                     { header: "TargetAcceptedId", key: "TargetAcceptedId" },
-                    // Batch upload (assignUpload) reads this sheet by column position
-                    // (0-based): TargetStatus 11, TargetPosition 12, TargetRank 13,
-                    // TargetAcceptedId 14, NameAction 15. Keep in step with the GIVEN_*_COL
-                    // constants in TaxonomyDefinitionServiceImpl.
                     { header: "NameAction", key: "NameAction" }
                   ]
                 : [{ header: "TargetPosition", key: "TargetPosition" }])
@@ -430,7 +398,6 @@ export default function NameMatchingComponent({ ranks }) {
 
       data.forEach((name) => {
         const isGivenNames = !synonym && !cname && !hierarchy;
-        // Given Names rows marked "create" are exported as unmatched
         const treatAsUnmatched = isGivenNames && getRowAction(name) === "create";
 
         if (name[1] && !treatAsUnmatched && filter != "Unmatched") {
@@ -491,7 +458,9 @@ export default function NameMatchingComponent({ ranks }) {
           }
           if (synonym || cname || hierarchy) {
             row["Source"] =
-              Object.entries(name[1]).length > 0 && !hierarchy ? name[1]["source"] : name[0].split("#")[1];
+              Object.entries(name[1]).length > 0 && !hierarchy
+                ? name[1]["source"]
+                : name[0].split("#")[1];
             row["Index"] = synonym ? name[0].split("#")[2] : name[0].split("#")[3];
           }
           if (hierarchy) {
@@ -519,10 +488,10 @@ export default function NameMatchingComponent({ ranks }) {
             row["ScientificName"] = name[0].slice(0, -1).split("#")[
               selectedColumn ? selectedColumn : 0
             ];
-            if (cname){
-            row["TaxonConceptId"] = "CREATE";
-            }else{
-              row["NameAction"] = "create"
+            if (cname) {
+              row["TaxonConceptId"] = "CREATE";
+            } else {
+              row["NameAction"] = "create";
             }
             row["TargetStatus"] = "ACCEPTED";
             row["TargetPosition"] = "RAW";
@@ -538,10 +507,6 @@ export default function NameMatchingComponent({ ranks }) {
             row["Index"] = synonym ? name[0].split("#")[2] : name[0].split("#")[3];
             row["TaxonConceptId"] = "CREATE";
             if (synonym) {
-              // Accepted id = the matched taxon of the given name on the same upload row.
-              // Look it up by upload index (not array position, which shifts when rows are
-              // deleted), and leave it blank when that given name is unmatched or was set
-              // to "create" — otherwise this threw and the whole export silently failed.
               const uploadIndex = Number(name[0].split("#")[2]) - 1;
               const givenName = finalResult.find((r) => r[4] === uploadIndex);
               const usesGivenName =
@@ -572,7 +537,6 @@ export default function NameMatchingComponent({ ranks }) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    // Revoke later: revoking right after click() can cancel the download in some browsers
     setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   };
 
@@ -598,15 +562,18 @@ export default function NameMatchingComponent({ ranks }) {
 
     setLoading(true);
 
-    // Matching now runs asynchronously; the processed file is emailed to the user
     const { success, error } = await axUploadTaxonFile(formData);
     setLoading(false);
     if (success) {
       setIsSubmitted(true);
       notification(
-        t("taxon:name_matching.submit_success", {}, {
-          default: "File submitted. The processed file will be emailed to you."
-        }),
+        t(
+          "taxon:name_matching.submit_success",
+          {},
+          {
+            default: "File submitted. The processed file will be emailed to you."
+          }
+        ),
         NotificationType.Success
       );
     } else {
@@ -614,20 +581,15 @@ export default function NameMatchingComponent({ ranks }) {
     }
   };
 
-  // Scientific name column of the processed file: taken from the response (the backend
-  // reads it from the processed file), otherwise detected from the headers, falling
-  // back to the first column
   const resolveScientificNameColumn = useCallback(
     (data, responseHeaders: string[]): number => {
       if (typeof data?.column === "number") return data.column;
 
       const normalized = responseHeaders.map((h) => stripHeaderIndex(h).toLowerCase().trim());
 
-      // Exact match first ("scientific name", "sci name")
       const exact = normalized.findIndex((h) => headerMatchMap.get(h) === "Scientific name");
       if (exact !== -1) return exact;
 
-      // Then any header that contains it ("species scientific name")
       const partial = normalized.findIndex(
         (h) => h.includes("scientific name") || h.includes("sci name")
       );
@@ -636,7 +598,6 @@ export default function NameMatchingComponent({ ranks }) {
     [headerMatchMap]
   );
 
-  // Loads the match results returned for a processed file into the results view
   const applyMatchResult = useCallback(
     (data) => {
       const rows: Record<string, TaxonData[]>[] = data?.data ?? [];
@@ -653,7 +614,6 @@ export default function NameMatchingComponent({ ranks }) {
       setSelectedColumn(resolveScientificNameColumn(data, responseHeaders));
       setRowActions({});
 
-      // Species id comes with each match from the backend — no per-row calls
       const toResultRow = (key: string, value: TaxonData[], objindex: number): ResultRow => [
         key,
         value[0],
@@ -681,7 +641,6 @@ export default function NameMatchingComponent({ ranks }) {
     [resolveScientificNameColumn]
   );
 
-  // Stage 2: upload the processed file received by email and show the results
   const handleProcessedFileChange = useCallback(
     async (details: { acceptedFiles: File[]; rejectedFiles: any[] }) => {
       if (details.rejectedFiles && details.rejectedFiles.length > 0) {
@@ -695,7 +654,6 @@ export default function NameMatchingComponent({ ranks }) {
         return;
       }
 
-      // Pass the File itself; the service builds the FormData
       setLoading(true);
       const { success, data } = await axGetNameMatchingResultsFromFile(targetFile);
       setLoading(false);
@@ -704,17 +662,20 @@ export default function NameMatchingComponent({ ranks }) {
         applyMatchResult(data);
       } else {
         notification(
-          t("taxon:name_matching.processed_upload_error", {}, {
-            default: "Could not read the processed file. Please upload the file you received by email."
-          })
+          t(
+            "taxon:name_matching.processed_upload_error",
+            {},
+            {
+              default:
+                "Could not read the processed file. Please upload the file you received by email."
+            }
+          )
         );
       }
     },
     [applyMatchResult, t]
   );
 
-  // Loads the user's latest processed file straight from storage, so they don't have to
-  // download it from the email and upload it again
   const loadLatestResult = async () => {
     if (!nameMatchingFile?.filePath) return;
     setLoading(true);
@@ -733,20 +694,22 @@ export default function NameMatchingComponent({ ranks }) {
       await handleProcessedFileChange({ acceptedFiles: [latestFile], rejectedFiles: [] });
     } else {
       notification(
-        t("taxon:name_matching.latest_result_error", {}, {
-          default: "Could not load your latest result. Please upload the file from your email."
-        })
+        t(
+          "taxon:name_matching.latest_result_error",
+          {},
+          {
+            default: "Could not load your latest result. Please upload the file from your email."
+          }
+        )
       );
     }
   };
 
-  // Back to the upload screen from the results view
   const startOver = () => {
     setCurrentStep(1);
     setIsSubmitted(false);
   };
 
-  // Stage 1: read headers from the original file and open the column mapper
   const handleFileChange = useCallback(
     async (details: { acceptedFiles: File[]; rejectedFiles: any[] }) => {
       const targetFile = details.acceptedFiles[0];
@@ -758,7 +721,6 @@ export default function NameMatchingComponent({ ranks }) {
 
       if (targetFile) {
         setFile(targetFile);
-        // Mapping from a previously selected file doesn't apply to this one
         setColumnMapping([]);
 
         try {
@@ -795,18 +757,12 @@ export default function NameMatchingComponent({ ranks }) {
     [onOpen1, headerMatchMap]
   );
 
-  // Shared dropzone for both upload stages
   const renderDropzone = (
     onFileChange: (details: { acceptedFiles: File[]; rejectedFiles: any[] }) => void,
     description: string,
     buttonLabel: string
   ) => (
-    <FileUpload.Root
-      accept={ACCEPT_STRING}
-      onFileChange={onFileChange}
-      maxFiles={1}
-      width="full"
-    >
+    <FileUpload.Root accept={ACCEPT_STRING} onFileChange={onFileChange} maxFiles={1} width="full">
       <FileUpload.HiddenInput />
 
       <FileUpload.Context>
@@ -868,12 +824,20 @@ export default function NameMatchingComponent({ ranks }) {
           >
             <Tabs.List>
               <Tabs.Trigger value="submit">
-                {t("taxon:name_matching.stage_submit", {}, { default: "1. Submit file for matching" })}
+                {t(
+                  "taxon:name_matching.stage_submit",
+                  {},
+                  { default: "1. Submit file for matching" }
+                )}
               </Tabs.Trigger>
               <Tabs.Trigger value="processed">
-                {t("taxon:name_matching.stage_processed", {}, {
-                  default: "2. Upload processed file"
-                })}
+                {t(
+                  "taxon:name_matching.stage_processed",
+                  {},
+                  {
+                    default: "2. Upload processed file"
+                  }
+                )}
               </Tabs.Trigger>
             </Tabs.List>
 
@@ -888,25 +852,41 @@ export default function NameMatchingComponent({ ranks }) {
                     <Alert
                       status="success"
                       borderRadius="md"
-                      title={t("taxon:name_matching.submitted_title", {}, {
-                        default: "Your file is being processed"
-                      })}
+                      title={t(
+                        "taxon:name_matching.submitted_title",
+                        {},
+                        {
+                          default: "Your file is being processed"
+                        }
+                      )}
                     >
-                      {t("taxon:name_matching.submitted_description", {}, {
-                        default:
-                          "Name matching runs in the background. Once it is done, the processed Excel file will be emailed to you. Upload that file in step 2 to review the results."
-                      })}
+                      {t(
+                        "taxon:name_matching.submitted_description",
+                        {},
+                        {
+                          default:
+                            "Name matching runs in the background. Once it is done, the processed Excel file will be emailed to you. Upload that file in step 2 to review the results."
+                        }
+                      )}
                     </Alert>
                     <Flex gap={3}>
                       <Button colorPalette="blue" onClick={() => setUploadStage("processed")}>
-                        {t("taxon:name_matching.go_to_processed", {}, {
-                          default: "Upload processed file"
-                        })}
+                        {t(
+                          "taxon:name_matching.go_to_processed",
+                          {},
+                          {
+                            default: "Upload processed file"
+                          }
+                        )}
                       </Button>
                       <Button variant="outline" onClick={() => setIsSubmitted(false)}>
-                        {t("taxon:name_matching.submit_another", {}, {
-                          default: "Submit another file"
-                        })}
+                        {t(
+                          "taxon:name_matching.submit_another",
+                          {},
+                          {
+                            default: "Submit another file"
+                          }
+                        )}
                       </Button>
                     </Flex>
                   </Flex>
@@ -935,9 +915,13 @@ export default function NameMatchingComponent({ ranks }) {
                   mb={4}
                 >
                   <Text>
-                    {t("taxon:name_matching.latest_result_ready", {}, {
-                      default: "Your latest result is ready:"
-                    })}{" "}
+                    {t(
+                      "taxon:name_matching.latest_result_ready",
+                      {},
+                      {
+                        default: "Your latest result is ready:"
+                      }
+                    )}{" "}
                     <b>{nameMatchingFile.fileName}</b>
                     {nameMatchingFile.lastModified && (
                       <Text as="span" color="gray.600">
@@ -947,16 +931,24 @@ export default function NameMatchingComponent({ ranks }) {
                   </Text>
                   <Flex gap={2}>
                     <Button colorPalette="green" onClick={loadLatestResult}>
-                      {t("taxon:name_matching.load_latest_result", {}, {
-                        default: "Load my latest result"
-                      })}
+                      {t(
+                        "taxon:name_matching.load_latest_result",
+                        {},
+                        {
+                          default: "Load my latest result"
+                        }
+                      )}
                     </Button>
                     <Button variant="outline" asChild>
                       <a href={`${ENDPOINT.RAW}${nameMatchingFile.filePath}`} download>
                         <LuDownload />
-                        {t("taxon:name_matching.download_latest_result", {}, {
-                          default: "Download"
-                        })}
+                        {t(
+                          "taxon:name_matching.download_latest_result",
+                          {},
+                          {
+                            default: "Download"
+                          }
+                        )}
                       </a>
                     </Button>
                   </Flex>
@@ -964,12 +956,20 @@ export default function NameMatchingComponent({ ranks }) {
               )}
               {renderDropzone(
                 handleProcessedFileChange,
-                t("taxon:name_matching.processed_upload_description", {}, {
-                  default: "Upload the processed file you received by email to view the results"
-                }),
-                t("taxon:name_matching.processed_upload_button", {}, {
-                  default: "Upload processed file"
-                })
+                t(
+                  "taxon:name_matching.processed_upload_description",
+                  {},
+                  {
+                    default: "Upload the processed file you received by email to view the results"
+                  }
+                ),
+                t(
+                  "taxon:name_matching.processed_upload_button",
+                  {},
+                  {
+                    default: "Upload processed file"
+                  }
+                )
               )}
             </Tabs.Content>
           </Tabs.Root>

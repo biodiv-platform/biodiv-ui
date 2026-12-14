@@ -20,7 +20,7 @@ import {
 import { SubmitButton } from "@components/form/submit-button";
 import { yupResolver } from "@hookform/resolvers/yup";
 import useTranslation from "next-translate/useTranslation";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { LuExternalLink } from "react-icons/lu";
 import * as Yup from "yup";
@@ -57,8 +57,14 @@ export default function BulkMapperModal() {
     filter
   } = useTaxonFilter();
   const [tabIndex, setTabIndex] = useState<string | null>("taxon:position.title");
-  const [selectedRanks, setSelectedRanks] = useState<any[]>([]);
-  const [accepted, setAccepted] = useState(true);
+  const selectedRanks = useMemo(
+    () => [...new Set(selectedTaxons.map((item) => item.rank))],
+    [selectedTaxons]
+  );
+  const accepted = useMemo(() => {
+    const distinctStatus = [...new Set(selectedTaxons.map((item) => item.status))];
+    return !(distinctStatus.length > 1 || distinctStatus[0] == "SYNONYM");
+  }, [selectedTaxons]);
   const [speciesMap, setSpeciesMap] = useState<Map<number, number | null>>(new Map());
   const [selectedTaxon, setSelectedTaxon] = useState<any>(null);
   const [dropVersion, setDropVersion] = useState(0);
@@ -70,7 +76,13 @@ export default function BulkMapperModal() {
   const { open: isContentVisible, onToggle: toggleContentVisibility } = useDisclosure({
     defaultOpen: false
   });
+  const latest = useRef({ isOpen, onOpen, onClose, speciesMap, ensureSpeciesId });
   useEffect(() => {
+    latest.current = { isOpen, onOpen, onClose, speciesMap, ensureSpeciesId };
+  });
+
+  useEffect(() => {
+    const { isOpen, onOpen, onClose, speciesMap, ensureSpeciesId } = latest.current;
     const hasSelection = selectAll || selectedCount > 0;
     if (hasSelection && !isOpen) {
       onOpen();
@@ -78,14 +90,6 @@ export default function BulkMapperModal() {
     if (!hasSelection && isOpen) {
       onClose();
     }
-    const distinctRanks = [...new Set(selectedTaxons.map((item) => item.rank))];
-    setSelectedRanks(distinctRanks);
-
-    const distinctStatus = [...new Set(selectedTaxons.map((item) => item.status))];
-    if (distinctStatus.length > 1 || distinctStatus[0] == "SYNONYM") {
-      setAccepted(false);
-    }
-
     selectedTaxons.forEach((t) => {
       if (!speciesMap.has(t.id)) {
         ensureSpeciesId(t.id);
@@ -120,7 +124,6 @@ export default function BulkMapperModal() {
     const { offsetPath, offsetId, ...listFilter } = filter || {};
     const params = selectAll
       ? {
-          // apply to every taxon matching the current list filter, except the unticked ones
           ...listFilter,
           bulkPosition: values.position,
           bulkAction: "position",
@@ -470,7 +473,7 @@ export default function BulkMapperModal() {
                                 let mergeLabel: string | null = null;
                                 let mergeId = null;
                                 const taxonId =
-                                  hForm.watch("newTaxonId")?.value || selectedTaxon?.value;
+                                  hForm.getValues("newTaxonId")?.value || selectedTaxon?.value;
 
                                 if (!speciesMap.has(taxonId)) {
                                   const { success, data } = await axCheckSpecies(taxonId);
@@ -479,13 +482,13 @@ export default function BulkMapperModal() {
                                   );
                                   if (data) {
                                     mergeLabel =
-                                      hForm.watch("newTaxonId")?.label || selectedTaxon?.label;
+                                      hForm.getValues("newTaxonId")?.label || selectedTaxon?.label;
                                     mergeId = taxonId;
                                   }
                                 } else {
                                   if (speciesMap.get(taxonId)) {
                                     mergeLabel =
-                                      hForm.watch("newTaxonId")?.label || selectedTaxon?.label;
+                                      hForm.getValues("newTaxonId")?.label || selectedTaxon?.label;
                                     mergeId = taxonId;
                                   }
                                 }
@@ -500,13 +503,16 @@ export default function BulkMapperModal() {
                                   }
                                 }
 
-                                confirm(
+                                const confirmed = confirm(
                                   mergeLabel
                                     ? `This action will merge all selected taxa species page data, synonyms, common name and children into ${mergeLabel}. Are you sure you want to proceed?`
                                     : `This action will merge all selected taxa synonyms, common names and children into ${
-                                        hForm.watch("newTaxonId")?.label || selectedTaxon?.label
+                                        hForm.getValues("newTaxonId")?.label || selectedTaxon?.label
                                       }. Are you sure you want to proceed?`
-                                ) && mergeSubmit();
+                                );
+                                if (confirmed) {
+                                  mergeSubmit();
+                                }
                               }}
                             >
                               {t("common:save")}

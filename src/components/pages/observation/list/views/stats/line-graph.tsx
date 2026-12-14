@@ -29,26 +29,22 @@ interface HorizontalBarChartProps {
 }
 
 const LineGraph = forwardRef(function LineGraph(
-  { h = 2000, mt = 30, mr = 60, mb = 50, ml = 60, data, handleRef }: HorizontalBarChartProps,
+  {
+    h: hProp = 2000,
+    mt = 30,
+    mr: mrProp = 60,
+    mb = 50,
+    ml: mlProp = 60,
+    data,
+    handleRef
+  }: HorizontalBarChartProps,
   ref
 ) {
   const containerRef = useRef(null);
   const svgRef = useRef(null);
   const ro = useResizeObserver(containerRef);
-  const tip = useTooltip(containerRef);
-  const tooltip = select("body")
-    .append("div")
-    .attr("id", "tooltip")
-    .style("position", "absolute")
-    .style("display", "none")
-    .style("background", "#333")
-    .style("color", "#fff")
-    .style("padding", "5px 10px")
-    .style("border-radius", "5px")
-    .style("font-size", "10px")
-    .style("pointer-events", "none");
-
-  const tipHelpers = tooltipHelpers(tip, TraitsTooltipRenderer, 10, -50);
+  const roWidth = ro?.width;
+  useTooltip(containerRef);
   const isSmall = useBreakpointValue({ base: true, md: false });
 
   useImperativeHandle(handleRef || ref, () => ({
@@ -61,11 +57,26 @@ const LineGraph = forwardRef(function LineGraph(
   }));
 
   useEffect(() => {
-    if (!ro?.width || !data.length) return;
-    if (isSmall) {
-      ml = 30;
-      mr = 30;
-    }
+    if (!roWidth || !data.length) return;
+    const chartWidth: number = roWidth;
+    const ml = isSmall ? 30 : mlProp;
+    const mr = isSmall ? 30 : mrProp;
+    let h = hProp;
+
+    const tip = select(containerRef.current).select(".tooltip");
+    const tipHelpers = tooltipHelpers(tip, TraitsTooltipRenderer, 10, -50);
+
+    const tooltip = select("body")
+      .append("div")
+      .attr("id", "tooltip")
+      .style("position", "absolute")
+      .style("display", "none")
+      .style("background", "#333")
+      .style("color", "#fff")
+      .style("padding", "5px 10px")
+      .style("border-radius", "5px")
+      .style("font-size", "10px")
+      .style("pointer-events", "none");
     data.sort((a, b) => a.name.localeCompare(b.name));
     const traits = Array.from(new Set(data.map((series) => series.name.split("|")[0])));
     const colorScale = scaleSequential(interpolateSpectral).domain([0, traits.length - 1]);
@@ -75,9 +86,9 @@ const LineGraph = forwardRef(function LineGraph(
     }
 
     const svg = select(svgRef.current);
-    const width = ro.width - ml - mr;
+    const width = chartWidth - ml - mr;
     h = mt + mb + (data.length + traits.length) * 50;
-    const num = Math.ceil((ro.width - ml - mr - ml) / 38);
+    const num = Math.ceil((chartWidth - ml - mr - ml) / 38);
     const rows = Math.floor(traits.length / num);
     const height = h - mt - mb;
 
@@ -109,7 +120,7 @@ const LineGraph = forwardRef(function LineGraph(
       .range([0, height]);
 
     svg
-      .attr("width", ro.width)
+      .attr("width", chartWidth)
       .attr("height", h + 30 + rows * 40)
       .append("g")
       .attr("transform", `translate(${ml},${mt})`);
@@ -231,10 +242,10 @@ const LineGraph = forwardRef(function LineGraph(
       .join("text")
       .attr("x", ml)
       .attr("y", (d) => y(d) + y.bandwidth() - 10)
-      .text((d) => abbreviateLabel(d + " :", (ro.width - mr) / 14))
+      .text((d) => abbreviateLabel(d + " :", (chartWidth - mr) / 14))
       .style("font-size", "16.5px");
 
-    function handleLegendClick(key, ro) {
+    function handleLegendClick(key) {
       svg.select(".heading").selectAll("*").remove();
       const filteredData = data.filter((series) => series.name.split("|")[0] === key);
       h = mt + mb + (filteredData.length + 1) * 50;
@@ -363,7 +374,7 @@ const LineGraph = forwardRef(function LineGraph(
         .select(".legend")
         .attr("transform", `translate(${-ml}, ${h - mt - mb + 10})`);
 
-      let legendWidth = (ro.width - ml - mr - ml) / (traits.length + 1);
+      let legendWidth = (chartWidth - ml - mr - ml) / (traits.length + 1);
 
       if (legendWidth < 38) {
         legendWidth = 38;
@@ -379,10 +390,10 @@ const LineGraph = forwardRef(function LineGraph(
         .attr("height", 20)
         .attr("fill", (d) => (d == "All" ? "#ccc" : color(d)))
         .style("cursor", "pointer")
-        .on("click", (event, d) => (d == "All" ? handleReset(ro) : handleLegendClick(d, ro)));
+        .on("click", (event, d) => (d == "All" ? handleReset() : handleLegendClick(d)));
     }
 
-    function handleReset(ro) {
+    function handleReset() {
       svg.select(".heading").selectAll("*").remove();
       h = mt + mb + (data.length + traits.length) * 50;
       svg.attr("height", h + 30 + rows * 40);
@@ -498,7 +509,7 @@ const LineGraph = forwardRef(function LineGraph(
         .select(".legend")
         .attr("transform", `translate(${-ml}, ${h - mt - mb + 10})`);
 
-      let legendWidth = (ro.width - ml - mr - ml) / (traits.length + 1);
+      let legendWidth = (chartWidth - ml - mr - ml) / (traits.length + 1);
 
       if (legendWidth < 38) {
         legendWidth = 38;
@@ -514,14 +525,14 @@ const LineGraph = forwardRef(function LineGraph(
         .attr("height", 20)
         .attr("fill", (d) => (d == "All" ? "#ccc" : color(d)))
         .style("cursor", "pointer")
-        .on("click", (event, d) => (d == "All" ? handleReset(ro) : handleLegendClick(d, ro)));
+        .on("click", (event, d) => (d == "All" ? handleReset() : handleLegendClick(d)));
     }
 
     const legend = svg
       .select(".legend")
       .attr("transform", `translate(${-ml}, ${h - mt - mb + 10})`);
 
-    let legendWidth = (ro.width - ml - mr - ml) / (traits.length + 1);
+    let legendWidth = (chartWidth - ml - mr - ml) / (traits.length + 1);
 
     if (legendWidth < 38) {
       legendWidth = 38;
@@ -537,7 +548,7 @@ const LineGraph = forwardRef(function LineGraph(
       .attr("height", 20)
       .attr("fill", (d) => (d == "All" ? "#ccc" : color(d)))
       .style("cursor", "pointer")
-      .on("click", (event, d) => (d == "All" ? handleReset(ro) : handleLegendClick(d, ro)));
+      .on("click", (event, d) => (d == "All" ? handleReset() : handleLegendClick(d)));
 
     legend
       .selectAll("text")
@@ -556,7 +567,11 @@ const LineGraph = forwardRef(function LineGraph(
       .on("mouseleave", () => {
         tooltip.style("display", "none");
       });
-  }, [containerRef, ro?.width, h, data]);
+
+    return () => {
+      tooltip.remove();
+    };
+  }, [roWidth, hProp, data, isSmall, mlProp, mrProp, mt, mb]);
 
   const handleDownloadPng = async () => {
     if (!svgRef.current) return;
@@ -593,7 +608,7 @@ const LineGraph = forwardRef(function LineGraph(
 
   return (
     <div ref={containerRef} style={{ position: "relative" }}>
-      <svg width={ro?.width} height={h} ref={svgRef}>
+      <svg width={roWidth} height={hProp} ref={svgRef}>
         <g className="content">
           <g className="x-axis" />
           <g className="y-axis" />

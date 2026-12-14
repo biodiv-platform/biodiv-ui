@@ -23,9 +23,7 @@ const ColumnMapper = ({
   setColumnMapping,
   optionDisabled,
   onSubmit,
-  // Label for each group in manyOptions; traits pages use the default
   groupLabel = (category: string) => "Traits (" + category + ")",
-  // Marks each row as required; pages where mapping is optional pass false
   required = true
 }) => {
   const { t } = useTranslation();
@@ -44,12 +42,7 @@ const ColumnMapper = ({
                 <SimpleGrid columns={2} m={2}>
                   <Text>{column.split("|")[0]}</Text>
                   <Field required={required}>
-                    <NativeSelectRoot
-                      id="dataType"
-                      // name="dataType"
-                      //defaultValue={selectedValue}
-                      // placeholder=" "
-                    >
+                    <NativeSelectRoot id="dataType">
                       <NativeSelectField
                         value={selectedValue}
                         onChange={(e) => {
@@ -57,19 +50,16 @@ const ColumnMapper = ({
                           setColumnMapping((prev) => {
                             const updatedOptions = [...prev];
 
-                            // Find if the index already exists
                             const existingIndex = updatedOptions.findIndex(
                               ([i]) => i === parseInt(column.split("|")[1])
                             );
 
                             if (existingIndex !== -1) {
-                              // Update existing entry
                               updatedOptions[existingIndex] = [
                                 parseInt(column.split("|")[1]),
                                 value
                               ];
                             } else {
-                              // Add new entry
                               updatedOptions.push([parseInt(column.split("|")[1]), value]);
                             }
 

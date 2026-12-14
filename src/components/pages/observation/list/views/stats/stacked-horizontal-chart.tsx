@@ -22,7 +22,6 @@ interface HorizontalBarChartProps {
 
   data: any[];
   isStacked: boolean;
-  /** gets the chart's methods; next/dynamic does not pass `ref` on to the chart */
   handleRef?: any;
 }
 
@@ -44,6 +43,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
   const containerRef = useRef(null);
   const svgRef = useRef(null);
   const ro = useResizeObserver(containerRef);
+  const roWidth = ro?.width;
 
   useImperativeHandle(handleRef || ref, () => ({
     downloadChart() {
@@ -55,9 +55,10 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
   }));
 
   useEffect(() => {
-    if (!ro?.width || !data?.length) return;
+    if (!roWidth || !data?.length) return;
+    const chartWidth: number = roWidth;
 
-    const svg = select(svgRef.current).attr("width", ro.width).attr("height", h);
+    const svg = select(svgRef.current).attr("width", chartWidth).attr("height", h);
 
     svg.select(".content").attr("transform", `translate(${ml},${mt})`);
 
@@ -72,15 +73,15 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
       .attr("transform", `translate(${leftOffset},0)`)
       .call(axisLeft(y).tickSizeOuter(0) as any);
 
-    function handleLegendClick(key, ro, seriesData, color) {
+    function handleLegendClick(key, seriesData, color) {
       const filteredData = seriesData.filter((series) => series.key === key);
 
       const rawMax = max(filteredData, (series) => max(series, (d) => d[1] - d[0]));
-      const maxValue = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 1;
+      const maxValue = rawMax !== undefined && Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 1;
 
       const xValue: any = scaleLinear()
         .domain([0, maxValue])
-        .range([0, Math.max(0, ro.width - ml - mr)]);
+        .range([0, Math.max(0, chartWidth - ml - mr)]);
 
       svg
         .select(".chart")
@@ -94,7 +95,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
         .attr("x", Math.max(0, xValue(0) || 0))
         .attr("y", (d) => y(d.data.month) || 0)
         .attr("height", Math.max(0, y.bandwidth() || 0))
-        .attr("width", (d) => Math.max(0, (xValue(d[1]) - xValue(d[0])) || 0));
+        .attr("width", (d) => Math.max(0, xValue(d[1]) - xValue(d[0]) || 0));
 
       svg
         .select(".chart")
@@ -106,7 +107,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
         .attr("font-size", 10)
         .attr("class", "legend-text")
         .attr("y", (d) => (y(d.data.month) || 0) + y.bandwidth() / 2 + 5)
-        .attr("x", (d) => Math.max(0, (xValue(d[1]) - xValue(d[0])) || 0) + 10)
+        .attr("x", (d) => Math.max(0, xValue(d[1]) - xValue(d[0]) || 0) + 10)
         .text((d) => (Number.isNaN(d[1]) ? null : d[1] - d[0]));
 
       svg.selectAll("line").remove();
@@ -156,7 +157,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
 
       const colors = Array.from({ length: years.length + 1 }, (_, i) => colorScale(i));
 
-      const num = Math.ceil(Math.max(1, (ro.width - ml - mr) / 38));
+      const num = Math.ceil(Math.max(1, (chartWidth - ml - mr) / 38));
 
       const rows = Math.floor(years.length / num);
       svg.attr("height", h + rows * 40 + 30);
@@ -178,7 +179,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
 
       const x: any = scaleLinear()
         .domain([0, maxV])
-        .range([0, Math.max(0, ro.width - ml - mr)]);
+        .range([0, Math.max(0, chartWidth - ml - mr)]);
 
       const seriesData = years.length ? stack().keys(years)(series) : [];
 
@@ -194,7 +195,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
         .attr("x", (d) => Math.max(0, x(d[0]) || 0))
         .attr("y", (d) => y(d.data.month) || 0)
         .attr("height", Math.max(0, y.bandwidth() || 0))
-        .attr("width", (d) => Math.max(0, (x(d[1]) - x(d[0])) || 0));
+        .attr("width", (d) => Math.max(0, x(d[1]) - x(d[0]) || 0));
 
       svg
         .select(".chart")
@@ -211,7 +212,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
         .attr("stroke", "red") // Set the line color for the right border
         .attr("stroke-width", (d) => (d[1] ? 0.6 : 0));
 
-      let legendWidth = (Math.max(0, ro.width - ml - mr)) / (years.length + 1);
+      let legendWidth = Math.max(0, chartWidth - ml - mr) / (years.length + 1);
 
       if (legendWidth < 38) {
         legendWidth = 38;
@@ -234,7 +235,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
         .on("click", (event, d) =>
           d == "All"
             ? handleReset(seriesData, colors, x)
-            : handleLegendClick(d, ro, seriesData, colors[years.indexOf(d) + 1])
+            : handleLegendClick(d, seriesData, colors[years.indexOf(d) + 1])
         );
 
       legend
@@ -250,7 +251,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
       const maxValue = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 1;
       const x: any = scaleLinear()
         .domain([0, maxValue])
-        .range([0, Math.max(0, ro.width - ml - mr)]);
+        .range([0, Math.max(0, chartWidth - ml - mr)]);
       svg
         .select(".chart")
         .selectAll("rect")
@@ -271,7 +272,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
         .attr("x", (d) => Math.max(0, (d.value ? x(d.value) : 0) || 0) + 3)
         .text((d) => d.value ?? 0);
     }
-  }, [containerRef, ro?.width, h, data]);
+  }, [roWidth, h, data, isStacked, mt, mr, mb, ml, barPadding, leftOffset]);
 
   const handleDownloadPng = async () => {
     if (!containerRef.current || !ro) return;
@@ -307,7 +308,7 @@ const StackedHorizontalChart = forwardRef(function StackedHorizontalChart(
   };
   return (
     <div ref={containerRef} style={{ position: "relative" }}>
-      <svg width={ro?.width} height={h} ref={svgRef}>
+      <svg width={roWidth} height={h} ref={svgRef}>
         <g className="content">
           <g className="x-axis" />
           <g className="y-axis" />
