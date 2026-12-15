@@ -48,18 +48,29 @@ export interface GBIFTaxon {
   kingdom?: string;
 }
 
+/** Which GBIF occurrences to count; all the given parts have to match */
+export interface GBIFGridFilter {
+  /** IBP taxon the occurrences are matched to */
+  taxonId?: number;
+  /** taxa by GBIF's own classification, any of which matches */
+  taxa?: GBIFTaxon[];
+  /** any GeoJSON; a record on the boundary is in it */
+  area?: object;
+  /** the occurrences outside `area` instead of inside */
+  outsideArea?: boolean;
+}
+
 /**
- * GBIF occurrences in any of the taxa (matched on GBIF's own classification), counted per
- * geohash cell inside the map bounds
+ * GBIF occurrences that match a filter, counted per geohash cell inside the map bounds
  *
  * @returns {geohash: count} for a naksha grid layer
  */
-export const axGetGBIFClassificationGrid = async (
-  taxa: GBIFTaxon[],
+export const axGetGBIFFilteredGrid = async (
+  filter: GBIFGridFilter,
   { top, left, bottom, right, geoAggegationPrecision }
 ) => {
   try {
-    const { data } = await plainHttp.post(`${ENDPOINT.EXTERNAL_OCCURRENCES}/v1/gbif/grid`, taxa, {
+    const { data } = await plainHttp.post(`${ENDPOINT.EXTERNAL_OCCURRENCES}/v1/gbif/grid`, filter, {
       params: { top, left, bottom, right, precision: geoAggegationPrecision }
     });
     return { success: true, data };

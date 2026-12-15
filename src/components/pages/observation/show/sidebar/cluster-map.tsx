@@ -5,7 +5,9 @@ import {
   OccurrenceSourceMenu,
   OccurrenceTotalsPanel
 } from "@components/pages/common/occurrence-map/overlays";
+import useGroupGBIFRules from "@components/pages/common/occurrence-map/use-group-gbif-rules";
 import useOccurrenceGrid from "@components/pages/common/occurrence-map/use-occurrence-grid";
+import useGlobalState from "@hooks/use-global-state";
 import { axGetObservationMapData } from "@services/observation.service";
 import { getMapCenter } from "@utils/location";
 import dynamic from "next/dynamic";
@@ -70,7 +72,12 @@ export default function ClusterMap({
 
   // GBIF occurrences are matched to IBP taxa, so the sources need a taxon
   const withSources = showGBIF && !!filter?.taxon;
-  const occurrenceGrid = useOccurrenceGrid(filter?.taxon, fetchGridData);
+  // inside a group with a spatial rule, GBIF records outside its area are greyed out
+  const { currentGroup } = useGlobalState();
+  const groupGBIF = useGroupGBIFRules(withSources ? currentGroup?.id || undefined : undefined);
+  const occurrenceGrid = useOccurrenceGrid(filter?.taxon, fetchGridData, {
+    greyOutsideArea: groupGBIF.rules?.area
+  });
   // an unidentified observation has no grid, but keeps the same basemap and controls; with no
   // GBIF records on the map it leaves out the GBIF citation
   const occurrenceMapStyles = useOccurrenceMapStyles(showGBIF, withSources);
@@ -89,11 +96,12 @@ export default function ClusterMap({
         <>
           <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
           <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
-          <DensityLegend />
+          <DensityLegend withOutsideArea={occurrenceGrid.withOutsideArea} />
         </>
       )}
       <LazyLoad height={422} once={true}>
-        {basemapStyles && (
+        {/* naksha keeps the layers it was first given, so the map waits for the group's rules */}
+        {basemapStyles && !groupGBIF.loading && (
           <NakshaMaplibreLayers
             defaultViewState={defaultViewState}
             key={k}

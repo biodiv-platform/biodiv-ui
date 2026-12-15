@@ -3,7 +3,13 @@ import { MenuContent, MenuRadioItemGroup, MenuRoot, MenuTrigger } from "@compone
 import { useState } from "react";
 import { LuCheck, LuChevronDown, LuChevronUp, LuLayers } from "react-icons/lu";
 
-import { DENSITY_BREAKS, DENSITY_PALETTE, OCCURRENCE_SOURCES, OccurrenceSource } from "./constants";
+import {
+  DENSITY_BREAKS,
+  DENSITY_PALETTE,
+  OCCURRENCE_SOURCES,
+  OccurrenceSource,
+  OUTSIDE_AREA_PALETTE
+} from "./constants";
 import { OccurrenceTotals } from "./use-occurrence-grid";
 
 const PANEL_PROPS = {
@@ -154,8 +160,10 @@ const DENSITY_TICKS = ["1", ...DENSITY_BREAKS.map((start) => formatCount(start -
 /**
  * Density legend at the bottom-left of an occurrence map: one
  * segmented colour bar, each colour running between the ticks under it (the last is 5k+)
+ *
+ * @param withOutsideArea also a grey bar for GBIF records outside the group's area
  */
-export function DensityLegend() {
+export function DensityLegend({ withOutsideArea = false }: { withOutsideArea?: boolean }) {
   const segment = 100 / DENSITY_PALETTE.length;
 
   return (
@@ -184,6 +192,18 @@ export function DensityLegend() {
             </Text>
           ))}
         </Box>
+        {withOutsideArea && (
+          <HStack gap={1.5} mt={1}>
+            <HStack gap={0} h="8px" w="42px" borderRadius="sm" overflow="hidden" flexShrink={0}>
+              {OUTSIDE_AREA_PALETTE.map((color) => (
+                <Box key={color} flex={1} h="full" bg={color} />
+              ))}
+            </HStack>
+            <Text fontSize="2xs" lineHeight="12px" color="gray.600">
+              GBIF, outside the group&apos;s area
+            </Text>
+          </HStack>
+        )}
       </Box>
     </Box>
   );

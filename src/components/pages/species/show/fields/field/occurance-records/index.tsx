@@ -5,8 +5,10 @@ import {
   OccurrenceSourceMenu,
   OccurrenceTotalsPanel
 } from "@components/pages/common/occurrence-map/overlays";
+import useGroupGBIFRules from "@components/pages/common/occurrence-map/use-group-gbif-rules";
 import useOccurrenceGrid from "@components/pages/common/occurrence-map/use-occurrence-grid";
 import SITE_CONFIG from "@configs/site-config";
+import useGlobalState from "@hooks/use-global-state";
 import { axGetObservationMapData } from "@services/observation.service";
 import { ENDPOINT } from "@static/constants";
 import { getMapCenter } from "@utils/location";
@@ -103,7 +105,12 @@ const OccuranceRecoardSpeciesField = forwardRef(
       return data;
     };
 
-    const occurrenceGrid = useOccurrenceGrid(species.taxonomyDefinition.id, fetchGridData);
+    // inside a group with a spatial rule, GBIF records outside its area are greyed out
+    const { currentGroup } = useGlobalState();
+    const groupGBIF = useGroupGBIFRules(currentGroup?.id || undefined);
+    const occurrenceGrid = useOccurrenceGrid(species.taxonomyDefinition.id, fetchGridData, {
+      greyOutsideArea: groupGBIF.rules?.area
+    });
     const occurrenceMapStyles = useOccurrenceMapStyles();
 
     const MapContent = (
@@ -117,8 +124,9 @@ const OccuranceRecoardSpeciesField = forwardRef(
       >
         <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
         <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
-        <DensityLegend />
-        {occurrenceMapStyles && (
+        <DensityLegend withOutsideArea={occurrenceGrid.withOutsideArea} />
+        {/* naksha keeps the layers it was first given, so the map waits for the group's rules */}
+        {occurrenceMapStyles && !groupGBIF.loading && (
           <NakshaMaplibreLayers
             defaultViewState={defaultViewState}
             loadToC={false}

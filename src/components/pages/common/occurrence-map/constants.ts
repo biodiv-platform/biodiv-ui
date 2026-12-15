@@ -34,6 +34,22 @@ export const DENSITY_PALETTES = {
 
 export const DENSITY_PALETTE = DENSITY_PALETTES.ylOrRd;
 
+/**
+ * Greys, dark to light, for GBIF records outside a user group's area on the maps inside the
+ * group: the same density steps as DENSITY_PALETTE, set apart from it by having no hue
+ */
+export const OUTSIDE_AREA_PALETTE = [
+  "#4B5260",
+  "#626A78",
+  "#7A8290",
+  "#949BA7",
+  "#AFB4BE",
+  "#CBCFD6"
+];
+
+/** naksha grid layer id for the GBIF records outside a user group's area */
+export const OUTSIDE_AREA_LAYER_ID = "occurrences-gbif-outside-area";
+
 /** Lowest count of each density step after the first */
 export const DENSITY_BREAKS = [11, 51, 201, 1001, 5001];
 

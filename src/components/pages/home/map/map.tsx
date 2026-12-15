@@ -5,6 +5,7 @@ import {
   OccurrenceSourceMenu,
   OccurrenceTotalsPanel
 } from "@components/pages/common/occurrence-map/overlays";
+import useGroupGBIFRules from "@components/pages/common/occurrence-map/use-group-gbif-rules";
 import useOccurrenceGrid from "@components/pages/common/occurrence-map/use-occurrence-grid";
 import SITE_CONFIG from "@configs/site-config";
 import useGlobalState from "@hooks/use-global-state";
@@ -16,8 +17,6 @@ import { getMapCenter } from "@utils/location";
 import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
 import { useMemo } from "react";
-
-import useGroupGBIFTaxa from "./use-group-gbif-taxa";
 
 const NakshaMaplibreLayers: any = dynamic(
   () => import("naksha-components-react").then((mod: any) => mod.NakshaMaplibreLayers),
@@ -80,12 +79,13 @@ export default function Map() {
   };
 
   // GBIF records take the place of the observations layer: all of them on the main portal,
-  // and on a group's portal those in its taxonomic rules, when GBIF records can follow all
-  // its rules (see useGroupGBIFTaxa)
-  const groupGBIF = useGroupGBIFTaxa(userGroupId);
+  // and on a group's portal those its taxonomic and spatial rules take, when GBIF records can
+  // follow all its rules (see useGroupGBIFRules)
+  const groupGBIF = useGroupGBIFRules(userGroupId);
+  const gbifFilter = groupGBIF.rules?.homepageFilter ?? undefined;
   const withSources =
-    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) && (!userGroupId || !!groupGBIF.taxa);
-  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, groupGBIF.taxa ?? undefined);
+    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) && (!userGroupId || !!gbifFilter);
+  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, { gbifFilter });
   const occurrenceMapStyles = useOccurrenceMapStyles(withSources);
 
   // the observations layer is replaced by the layer of the source picked in the dropdown, as
