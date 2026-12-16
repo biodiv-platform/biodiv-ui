@@ -8,6 +8,7 @@ import { LuBell, LuChevronLeft, LuChevronRight, LuDownload } from "react-icons/l
 
 import useGlobalState from "@/hooks/use-global-state";
 import { AnnouncementType } from "@/interfaces/utility";
+import { getMatchedFileName } from "@/utils/name-matching";
 import { getInjectableHTML } from "@/utils/text";
 
 const NAME_MATCHING_ID = -1;
@@ -167,7 +168,7 @@ export default function Announcement() {
                 color={currentAnnouncement.color}
                 textDecoration="underline"
                 fontWeight="bold"
-                download
+                download={getMatchedFileName(currentAnnouncement.fileName)}
               >
                 <LuDownload /> {t("common:announcement.download")}
               </Link>

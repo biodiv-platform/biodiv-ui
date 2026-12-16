@@ -14,6 +14,7 @@ import ColumnMapper from "@components/pages/traits/common/column-mapper";
 import useGlobalState from "@hooks/use-global-state";
 import { axGetNameMatchingResultsFromFile, axUploadTaxonFile } from "@services/taxonomy.service";
 import { ENDPOINT } from "@static/constants";
+import { getMatchedFileName } from "@utils/name-matching";
 import notification, { NotificationType } from "@utils/notification";
 import useTranslation from "next-translate/useTranslation";
 import { useCallback, useMemo, useState } from "react";
@@ -147,6 +148,7 @@ export default function NameMatchingComponent({ ranks }) {
   const [headers, setHeaders] = useState<string[]>([]);
   const [isLoading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [resultFileName, setResultFileName] = useState<string>();
   const [selectedColumn, setSelectedColumn] = useState<number | null>(null);
   const [columnMapping, setColumnMapping] = useState<[number, string][]>([]);
   const [activeTab, setActiveTab] = useState("names");
@@ -535,7 +537,7 @@ export default function NameMatchingComponent({ ranks }) {
 
     const a = document.createElement("a");
     a.href = url;
-    a.download = "names.xlsx";
+    a.download = getMatchedFileName(resultFileName);
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -661,6 +663,7 @@ export default function NameMatchingComponent({ ranks }) {
       setLoading(false);
 
       if (success) {
+        setResultFileName(targetFile.name);
         applyMatchResult(data);
       } else {
         notification(
@@ -942,7 +945,10 @@ export default function NameMatchingComponent({ ranks }) {
                       )}
                     </Button>
                     <Button variant="outline" asChild>
-                      <a href={`${ENDPOINT.RAW}${nameMatchingFile.filePath}`} download>
+                      <a
+                        href={`${ENDPOINT.RAW}${nameMatchingFile.filePath}`}
+                        download={getMatchedFileName(nameMatchingFile.fileName)}
+                      >
                         <LuDownload />
                         {t(
                           "taxon:name_matching.download_latest_result",
