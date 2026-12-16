@@ -6,38 +6,16 @@ import { RESOURCE_TYPE } from "@static/constants";
 import { useEffect, useRef } from "react";
 import { forceCheck } from "react-lazyload";
 
-const LOG_PREFIX = "[taxon-activity]";
-
 export function TaxonActivityTab() {
   const { modalTaxon, modalTaxonStatus } = useTaxonFilter();
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (modalTaxonStatus === "error") {
-      console.warn(
-        `${LOG_PREFIX} blank: the taxon details request (taxonomy/show) failed, so there is no taxon id to load activity for`
-      );
-    }
-  }, [modalTaxonStatus]);
-
-  useEffect(() => {
     if (!modalTaxon?.id) return;
 
+    // LazyLoad can wrongly treat the activity as off-screen inside the modal and stay blank
     const timer = setTimeout(() => {
-      const box = boxRef.current;
-      if (!box?.querySelector(".lazyload-placeholder")) return;
-
-      console.warn(
-        `${LOG_PREFIX} blank: LazyLoad has not rendered the activity for taxon ${modalTaxon.id}; it thinks it is off-screen. Forcing a visibility check.`
-      );
-      forceCheck();
-      setTimeout(() => {
-        console.warn(
-          box.querySelector(".lazyload-placeholder")
-            ? `${LOG_PREFIX} LazyLoad is still showing its placeholder after the forced check`
-            : `${LOG_PREFIX} LazyLoad rendered the activity after the forced check`
-        );
-      }, 100);
+      if (boxRef.current?.querySelector(".lazyload-placeholder")) forceCheck();
     }, 1000);
 
     return () => clearTimeout(timer);

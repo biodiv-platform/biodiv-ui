@@ -215,17 +215,20 @@ MainApp.getInitialProps = async (appContext: AppContext) => {
     appContext.ctx.locale
   );
 
+  // Pages cached at the CDN are shared by all visitors, so nothing that belongs to the user
+  // (profile, name-matching file) may be part of their HTML.
+  const isCdnCached = appContext.ctx.req && CDN_CACHED_ROUTES.includes(appContext.router.pathname);
+
   const [{ data: announcement }, { data: nameMatchingFile }] = await Promise.all([
     axGetActiveAnnouncement(),
-    fullUser?.id
+    fullUser?.id && !isCdnCached
       ? axGetLatestNameMatchingFile(fullUser.id, appContext.ctx)
       : Promise.resolve({ data: null })
   ]);
   // These props are serialized into the page HTML, so tokens must never be part of them.
-  // Pages cached at the CDN are rendered without a user; the browser fills it in from the cookie.
+  // CDN cached pages are rendered without a user; the browser fills it in from the cookie.
   const { accessToken, refreshToken, ...publicUser } = fullUser;
-  const user =
-    appContext.ctx.req && CDN_CACHED_ROUTES.includes(appContext.router.pathname) ? {} : publicUser;
+  const user = isCdnCached ? {} : publicUser;
 
   return {
     pageProps,

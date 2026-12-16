@@ -17,6 +17,10 @@
   "add": "ઉમેરો",
   "add_trait": "લક્ષણ ઉમેરવું",
   "and": "અને",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "રદ કરો",
   "clear": "સાફ કરો",
   "close": "બંધ",

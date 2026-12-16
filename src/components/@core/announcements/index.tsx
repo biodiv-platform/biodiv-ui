@@ -1,6 +1,8 @@
 import { Box, Button, CloseButton, Flex, Link } from "@chakra-ui/react";
 import SITE_CONFIG from "@configs/site-config";
 import { ENDPOINT } from "@static/constants";
+import Trans from "next-translate/Trans";
+import useTranslation from "next-translate/useTranslation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LuBell, LuChevronLeft, LuChevronRight, LuDownload } from "react-icons/lu";
 
@@ -11,6 +13,10 @@ import { getInjectableHTML } from "@/utils/text";
 const NAME_MATCHING_ID = -1;
 
 type AnnouncementItem = AnnouncementType & { fileName?: string; fileUrl?: string };
+
+// The name-matching item always has the same id, so it is tracked by its file: closing one
+// file's notification must not hide the next file's.
+const getDismissKey = (item: AnnouncementItem) => item.fileUrl ?? item.id;
 
 const buildNameMatchingItem = (nameMatchingFile): AnnouncementItem | null => {
   if (!nameMatchingFile?.filePath) return null;
@@ -27,34 +33,43 @@ const buildNameMatchingItem = (nameMatchingFile): AnnouncementItem | null => {
 
 export default function Announcement() {
   const { open, setOpen, announcement, nameMatchingFile, languageId } = useGlobalState();
+  const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [dismissedIds, setDismissedIds] = useState<Array<AnnouncementItem["id"]>>([]);
+  const [dismissedKeys, setDismissedKeys] = useState<Array<string | number>>([]);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const CYCLE_SPEED = 5000;
 
   const allAnnouncements = useMemo<AnnouncementItem[]>(() => {
-    if (!open) return [];
     const nameMatchingItem = buildNameMatchingItem(nameMatchingFile);
     const announcements = Array.isArray(announcement) ? announcement : [];
     return nameMatchingItem ? [nameMatchingItem, ...announcements] : announcements;
-  }, [announcement, nameMatchingFile, open]);
+  }, [announcement, nameMatchingFile]);
 
   const [prevAllAnnouncements, setPrevAllAnnouncements] = useState(allAnnouncements);
   if (prevAllAnnouncements !== allAnnouncements) {
     setPrevAllAnnouncements(allAnnouncements);
-    setDismissedIds([]);
     setCurrentIndex(0);
   }
 
+  // Reopened from "My notifications": show everything again. When a new name-matching file
+  // reopens the banner there is something left to show, so earlier ones stay closed.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (open && allAnnouncements.every((item) => dismissedKeys.includes(getDismissKey(item)))) {
+      setDismissedKeys([]);
+    }
+  }
+
   const filteredAnnouncements = useMemo(
-    () => allAnnouncements.filter((item) => !dismissedIds.includes(item.id)),
-    [allAnnouncements, dismissedIds]
+    () => allAnnouncements.filter((item) => !dismissedKeys.includes(getDismissKey(item))),
+    [allAnnouncements, dismissedKeys]
   );
 
   useEffect(() => {
-    if (open && filteredAnnouncements && filteredAnnouncements.length > 1 && !isPaused) {
+    if (open && filteredAnnouncements.length > 1 && !isPaused) {
       intervalRef.current = setInterval(() => {
         setCurrentIndex((prev) => (prev + 1) % filteredAnnouncements.length);
       }, CYCLE_SPEED);
@@ -79,24 +94,21 @@ export default function Announcement() {
   };
 
   const handleCloseCurrent = () => {
-    if (filteredAnnouncements.length === 1) {
-      // If this is the last announcement, close the entire banner
-      setOpen(false);
-    } else {
-      // Remove current announcement from the filtered list
-      const remainingCount = filteredAnnouncements.length - 1;
-      setDismissedIds((prev) => [...prev, filteredAnnouncements[currentIndex].id]);
-      // Adjust current index if needed
-      if (currentIndex >= remainingCount) {
-        setCurrentIndex(remainingCount - 1);
-      }
+    const remainingCount = filteredAnnouncements.length - 1;
+    const dismissKey = getDismissKey(filteredAnnouncements[currentIndex]);
+    setDismissedKeys((prev) => [...prev, dismissKey]);
+    // If this is the last announcement, close the entire banner
+    if (remainingCount === 0) setOpen(false);
+    // Adjust current index if needed
+    if (currentIndex >= remainingCount) {
+      setCurrentIndex(Math.max(remainingCount - 1, 0));
     }
   };
 
   const handleMouseEnter = () => setIsPaused(true);
   const handleMouseLeave = () => setIsPaused(false);
 
-  if (!open || !filteredAnnouncements || filteredAnnouncements.length === 0) {
+  if (!open || filteredAnnouncements.length === 0) {
     return null;
   }
 
@@ -140,9 +152,15 @@ export default function Announcement() {
               align="center"
               gap={2}
               wrap="wrap"
+              minW={0}
+              overflowWrap="anywhere"
             >
               <span>
-                Your name matching file <b>{currentAnnouncement.fileName}</b> is ready.
+                <Trans
+                  i18nKey="common:announcement.name_matching_ready"
+                  components={{ b: <b /> }}
+                  values={{ fileName: currentAnnouncement.fileName }}
+                />
               </span>
               <Link
                 href={currentAnnouncement.fileUrl}
@@ -151,7 +169,7 @@ export default function Announcement() {
                 fontWeight="bold"
                 download
               >
-                <LuDownload /> Download
+                <LuDownload /> {t("common:announcement.download")}
               </Link>
             </Flex>
           ) : (
@@ -159,6 +177,8 @@ export default function Announcement() {
               fontSize="sm"
               fontWeight="medium"
               color={currentAnnouncement.color}
+              minW={0}
+              overflowWrap="anywhere"
               dangerouslySetInnerHTML={{
                 __html: getInjectableHTML(
                   currentAnnouncement.translations[languageId] ||

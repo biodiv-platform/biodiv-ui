@@ -17,6 +17,10 @@
   "add": "ଯୋଡନ୍ତୁ |",
   "add_trait": "ଗୁଣ ଯୋଡନ୍ତୁ |",
   "and": "ଏବଂ",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "ବାତିଲ୍ କରନ୍ତୁ |",
   "clear": "ସଫା",
   "close": "ବନ୍ଦ",

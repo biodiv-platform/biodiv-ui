@@ -58,8 +58,6 @@ const replaceRowIn =
   (row: T, next: T) =>
     setter((prev) => prev.map((r) => (r === row ? next : r)));
 
-const SOURCE_COLUMN_KEY = "__source";
-
 const TAXON_ONLY_FILTERS = ["Single Matched", "Multiple Matched"];
 
 const STATUS_FILTERS = [
@@ -317,7 +315,16 @@ export default function NameMatchingComponent({ ranks }) {
   const buildAndDownloadExcel = async () => {
     const workbook = await newWorkbook();
 
-    const getSourceValue = (name) => (getRowAction(name) === "update" ? getUploadedName(name) : "");
+    // Row number of a given name in the uploaded file -> its row number in the exported sheet.
+    // They differ when names are filtered out or deleted.
+    const exportedRowNumbers = new Map<string, string>();
+
+    // `Index` links a synonym, common name or rank to its row in Given Names. It stays empty when
+    // that row isn't exported, so a re-upload skips it instead of adding it to another name.
+    const getExportedIndex = (uploadedIndex: string) => exportedRowNumbers.get(uploadedIndex);
+
+    const trackExportedRow = (givenName, worksheet) =>
+      exportedRowNumbers.set(String(givenName[4] + 1), String(worksheet.rowCount - 1));
 
     const buildNameSheet = (
       sheetName: string,
@@ -400,7 +407,10 @@ export default function NameMatchingComponent({ ranks }) {
         const isGivenNames = !synonym && !cname && !hierarchy;
         const treatAsUnmatched = isGivenNames && getRowAction(name) === "create";
 
-        if (name[1] && !treatAsUnmatched && filter != "Unmatched") {
+        // Common names without a match come as an empty object, null or undefined
+        const hasMatch = cname ? Object.keys(name[1] ?? {}).length > 0 : !!name[1];
+
+        if (hasMatch && !treatAsUnmatched && filter != "Unmatched") {
           const row: Record<string, any> = {};
           if (synonym === false && cname === false && hierarchy === false) {
             for (let i = 0; i < headers.length; i++) {
@@ -411,9 +421,7 @@ export default function NameMatchingComponent({ ranks }) {
           }
           if (!hierarchy) {
             row[cname ? "CommonName" : "ScientificName"] = cname
-              ? Object.entries(name[1]).length > 0
-                ? name[1]["name"]
-                : name[0].split("#")[0]
+              ? name[1]["name"]
               : !synonym && !hierarchy
               ? getUploadedName(name)
               : name[1]["name"];
@@ -450,36 +458,32 @@ export default function NameMatchingComponent({ ranks }) {
 
             row["MatchedHierarchy"] = hier;
           } else {
-            row["Language"] =
-              Object.entries(name[1]).length > 0 ? name[1]["lang"] : name[0].split("#")[2];
-            if (Object.entries(name[1]).length == 0) {
-              row["CommonNameId"] = "CREATE";
-            }
+            row["Language"] = name[1]["lang"];
           }
           if (synonym || cname || hierarchy) {
             row["Source"] =
               Object.entries(name[1]).length > 0 && !hierarchy
                 ? name[1]["source"]
                 : name[0].split("#")[1];
-            row["Index"] = synonym ? name[0].split("#")[2] : name[0].split("#")[3];
+            row["Index"] = getExportedIndex(name[0].split("#")[synonym ? 2 : 3]);
           }
           if (hierarchy) {
             row["Rank"] = name[0].split("#")[2];
             row["Name"] = name[0].split("#")[0];
           }
-          if (!synonym && !cname && !hierarchy) {
-            row[SOURCE_COLUMN_KEY] = getSourceValue(name);
-          }
-          if (cname && Object.entries(name[1]).length > 0 && filter != "Unmatched") {
-            worksheet.addRow(row);
-          } else if (cname && filter != "Matched") {
-            worksheet.addRow(row);
-          } else if (!cname) {
-            worksheet.addRow(row);
-          }
-        } else if ((name[1] == undefined || treatAsUnmatched) && filter != "Matched") {
+          worksheet.addRow(row);
+          if (isGivenNames) trackExportedRow(name, worksheet);
+        } else if ((!hasMatch || treatAsUnmatched) && filter != "Matched") {
           const row: Record<string, any> = {};
-          if (synonym === false && hierarchy === false) {
+          if (cname) {
+            // key: name#source#language#index
+            const [commonName, source, language, index] = name[0].split("#");
+            row["CommonName"] = commonName;
+            row["Source"] = source;
+            row["Index"] = getExportedIndex(index);
+            row["CommonNameId"] = "CREATE";
+            row["Language"] = language;
+          } else if (synonym === false && hierarchy === false) {
             for (let i = 0; i < headers.length; i++) {
               if (i != selectedColumn) {
                 row[headers[i]] = name[0].slice(0, -1).split("#")[i];
@@ -488,23 +492,19 @@ export default function NameMatchingComponent({ ranks }) {
             row["ScientificName"] = name[0].slice(0, -1).split("#")[
               selectedColumn ? selectedColumn : 0
             ];
-            if (cname) {
-              row["TaxonConceptId"] = "CREATE";
-            } else {
-              row["NameAction"] = "create";
-            }
+            row["NameAction"] = "create";
             row["TargetStatus"] = "ACCEPTED";
             row["TargetPosition"] = "RAW";
           } else if (hierarchy) {
             row["Source"] = name[0].split("#")[1];
-            row["Index"] = name[0].split("#")[3];
+            row["Index"] = getExportedIndex(name[0].split("#")[3]);
             row["Rank"] = name[0].split("#")[2];
             row["Name"] = name[0].split("#")[0];
             row["TaxonConceptId"] = "CREATE";
           } else {
             row["ScientificName"] = name[0].split("#")[0];
             row["Source"] = name[0].split("#")[1];
-            row["Index"] = synonym ? name[0].split("#")[2] : name[0].split("#")[3];
+            row["Index"] = getExportedIndex(name[0].split("#")[synonym ? 2 : 3]);
             row["TaxonConceptId"] = "CREATE";
             if (synonym) {
               const uploadIndex = Number(name[0].split("#")[2]) - 1;
@@ -516,12 +516,14 @@ export default function NameMatchingComponent({ ranks }) {
             }
           }
           worksheet.addRow(row);
+          if (isGivenNames) trackExportedRow(name, worksheet);
         }
       });
 
       return worksheet;
     };
 
+    // Given Names goes first: the other sheets need its row numbers
     buildNameSheet("Given Names", finalResult);
     buildNameSheet("Synonyms", finalSynonymResult, true);
     buildNameSheet("Common Names", cnameResult, false, true);

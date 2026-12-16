@@ -22,6 +22,10 @@
     }
   },
   "and": "And",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "Cancel",
   "clear": "Clear",
   "close": "Close",

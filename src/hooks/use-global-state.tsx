@@ -84,6 +84,8 @@ export const GlobalStateProvider = ({ initialState, children }: GlobalStateProvi
   if (syncedNameMatchingFileName !== incomingNameMatchingFile?.fileName) {
     setSyncedNameMatchingFileName(incomingNameMatchingFile?.fileName);
     setNameMatchingFile(incomingNameMatchingFile || null);
+    // show the notification of a new file even if the user closed the earlier ones
+    if (incomingNameMatchingFile) setOpen(true);
   }
 
   useEffect(() => {

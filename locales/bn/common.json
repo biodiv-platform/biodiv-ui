@@ -17,6 +17,10 @@
   "add": "যোগ করুন",
   "add_trait": "বৈশিষ্ট্য যুক্ত করুন",
   "and": "এবং",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "বাতিল করুন",
   "clear": "পরিষ্কার",
   "close": "বন্ধ",

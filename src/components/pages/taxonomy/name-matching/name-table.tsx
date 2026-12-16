@@ -28,6 +28,9 @@ const ACTION_OPTIONS: { value: MatchAction; label: string }[] = [
 
 const PAGE_SIZE = 100;
 
+// A common name without a match comes as an empty object, null or undefined
+const hasCommonNameMatch = (item): boolean => Object.keys(item[1] ?? {}).length > 0;
+
 const AcceptedNameInfo = ({ match, compact = false }: { match: any; compact?: boolean }) => {
   const taxa: any[] = Array.isArray(match?.acceptedNames) ? match.acceptedNames : [];
 
@@ -132,7 +135,7 @@ const NameTable = ({
 
   const getRowBg = (item) => {
     if (cname) {
-      return Object.entries(item[1]).length > 0 ? "green.50" : "red.50";
+      return hasCommonNameMatch(item) ? "green.50" : "red.50";
     }
     if (isMarkedCreate(item)) return "red.50";
     const matchCount = getMatches(item).length;
@@ -307,10 +310,10 @@ const NameTable = ({
                   {cname && (
                     <Text
                       float="right"
-                      color={Object.entries(item[1]).length > 0 ? "green.700" : "red.700"}
+                      color={hasCommonNameMatch(item) ? "green.700" : "red.700"}
                       fontWeight="bold"
                     >
-                      {Object.entries(item[1]).length > 0
+                      {hasCommonNameMatch(item)
                         ? "Match Found"
                         : t("taxon:name_matching.no_match")}
                     </Text>

@@ -17,6 +17,10 @@
   "add": "Ajouter",
   "add_trait": "Ajouter un trait",
   "and": "Et",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "Annuler",
   "clear": "Nettoyer",
   "close": "Fermer",

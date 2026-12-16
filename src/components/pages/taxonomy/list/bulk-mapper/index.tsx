@@ -54,6 +54,7 @@ export default function BulkMapperModal() {
     selectAll,
     excludedTaxons,
     selectedCount = 0,
+    taxonListData,
     filter
   } = useTaxonFilter();
   const [tabIndex, setTabIndex] = useState<string | null>("taxon:position.title");
@@ -65,6 +66,13 @@ export default function BulkMapperModal() {
     const distinctStatus = [...new Set(selectedTaxons.map((item) => item.status))];
     return !(distinctStatus.length > 1 || distinctStatus[0] == "SYNONYM");
   }, [selectedTaxons]);
+  // With "select all", `selectedTaxons` only holds the rows loaded so far. Rank and status of the
+  // rest are unknown, and the API can't take a merge target together with `selectAll`, so merging
+  // is only offered once every selected taxon is loaded.
+  const isPartiallyLoaded =
+    !!selectAll &&
+    (!!taxonListData?.hasMore || (taxonListData?.count ?? 0) > (taxonListData?.l?.length ?? 0));
+  const canMerge = !isPartiallyLoaded && selectedRanks.length < 2 && accepted;
   const [speciesMap, setSpeciesMap] = useState<Map<number, number | null>>(new Map());
   const [selectedTaxon, setSelectedTaxon] = useState<any>(null);
   const [dropVersion, setDropVersion] = useState(0);
@@ -149,6 +157,8 @@ export default function BulkMapperModal() {
   };
 
   const mergeSubmit = hForm.handleSubmit(async (values) => {
+    if (!canMerge) return;
+
     const newTaxonId = values.newTaxonId;
 
     if (!newTaxonId) {
@@ -310,11 +320,18 @@ export default function BulkMapperModal() {
                       <TabsContent value="Merge" height={"19.5rem"}>
                         {
                           <Box p={4} height={"15rem"} overflowY={"auto"}>
-                            {selectedRanks && selectedRanks.length >= 2 && (
+                            {isPartiallyLoaded && (
+                              <Box>
+                                {
+                                  "Cannot merge while only part of the selected taxa is loaded. Scroll down to load the whole list, narrow the filters, or select the taxa one by one."
+                                }
+                              </Box>
+                            )}
+                            {!isPartiallyLoaded && selectedRanks.length >= 2 && (
                               <Box>{"Cannot merge taxa of different ranks"}</Box>
                             )}
-                            {!accepted && <Box>{"Cannot merge synonyms"}</Box>}
-                            {selectedRanks && selectedRanks.length < 2 && accepted && (
+                            {!isPartiallyLoaded && !accepted && <Box>{"Cannot merge synonyms"}</Box>}
+                            {canMerge && (
                               <Box display="grid" gridTemplateColumns="1fr auto 1fr" gap={0}>
                                 <Box>
                                   <Heading as="h3" size="md" mb={4}>
@@ -466,7 +483,7 @@ export default function BulkMapperModal() {
                             )}
                           </Box>
                         }
-                        {selectedRanks && selectedRanks.length < 2 && accepted && (
+                        {canMerge && (
                           <HStack m={2} justifyContent="flex-end">
                             <Button
                               onClick={async () => {

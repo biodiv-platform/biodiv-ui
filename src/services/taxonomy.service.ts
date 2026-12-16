@@ -254,7 +254,7 @@ export const axTaxonomyList = async (params) => {
 
 export const axUploadBatchFile = async (formData) => {
   try {
-    const { data } = await plainHttp.post(
+    const { data } = await http.post(
       `${ENDPOINT.TAXONOMY}/v1/taxonomy/upload/assign`,
       formData,
       {

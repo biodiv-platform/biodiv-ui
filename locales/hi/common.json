@@ -17,6 +17,10 @@
   "add": "जोड़ना",
   "add_trait": "विशेषता जोड़ें",
   "and": "और",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "रद्द करना",
   "clear": "स्पष्ट",
   "close": "बंद करे",

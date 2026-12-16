@@ -196,6 +196,17 @@ function parseHierarchy(hier?: string | null): HierarchyNode[] {
 // Rows that will actually be submitted as a change (respects the dropdown).
 const isSubmittedChange = (r: UploadRow) => r.action === "CREATE" || r.action === "UPDATE";
 
+// Rows the user switched from Create / Update to "No change". They are left out of
+// the upload completely: the backend ignores `action` and creates or updates from
+// the row's values alone. Rows that arrive as NOOP are different: the name itself
+// has no changes, but their synonyms, common names or species page can still be new.
+const isSkippedByUser = (r: UploadRow) =>
+  r.action === "NOOP" && !!r.originalAction && r.originalAction !== "NOOP";
+
+// Rows that are sent to the backend.
+const isSubmittedRow = (r: UploadRow) =>
+  (isSubmittedChange(r) || r.action === "NOOP") && !isSkippedByUser(r);
+
 // taxonId -> index of the latest row that updates its hierarchy.
 // Rows switched to "No change" or in ERROR don't count, and neither do
 // empty / "null" hierarchy strings, so they can't shadow a real update.
@@ -262,9 +273,9 @@ function parsePositionHier(entry: string): PositionChange | null {
   };
 }
 
-// Position changes for one row. Errored rows aren't submitted, so they have none.
+// Position changes for one row. Rows that aren't submitted have none.
 function getRowPositionChanges(row: UploadRow): PositionChange[] {
-  if (row.action === "ERROR") return [];
+  if (!isSubmittedRow(row)) return [];
   return (row.positionHier ?? [])
     .map(parsePositionHier)
     .filter((c): c is PositionChange => c !== null);
@@ -545,8 +556,9 @@ function ActionBadge({ action, error }: { action: string; error?: string }) {
 }
 
 // Explicit, labelled control for "create a species page for this name".
-// Rows that already have a page show a read-only badge instead; errored
-// rows are never submitted, so their toggle is disabled with the reason.
+// Rows that already have a page show a read-only badge instead; errored rows and
+// rows switched to "No change" are never submitted, so their toggle is disabled
+// with the reason.
 function SpeciesPageToggle({
   item,
   checked,
@@ -565,7 +577,10 @@ function SpeciesPageToggle({
     );
   }
 
-  const disabled = item.action === "ERROR";
+  const disabled = !isSubmittedRow(item);
+  const disabledReason = isSkippedByUser(item)
+    ? "Species page can't be created: this name is set to No change"
+    : "Species page can't be created: this name has an error";
   const isOn = checked && !disabled;
 
   return (
@@ -578,7 +593,7 @@ function SpeciesPageToggle({
       borderColor={isOn ? "blue.300" : "gray.200"}
       bg={isOn ? "blue.50" : undefined}
       opacity={disabled ? 0.6 : 1}
-      title={disabled ? "Species page can't be created: this name has an error" : undefined}
+      title={disabled ? disabledReason : undefined}
     >
       <Checkbox
         size="sm"
@@ -678,12 +693,15 @@ function ActionDropdown({
 // Action + error reason for a sub-row, taking the parent name into account.
 // If the parent name is in an ERROR state, anything that would have been
 // created or updated becomes an ERROR instead (it won't be submitted).
+// If the user switched the parent to "No change", nothing under it is submitted.
 function getSubRowState(
   it: string,
   synonym: boolean,
   acceptedId,
-  parentError: boolean
+  parentError: boolean,
+  parentSkipped: boolean
 ): { action: string; error?: string } {
+  if (parentSkipped) return { action: "NOOP" };
   const computed = getSubRowComputedAction(it, synonym, acceptedId);
   const kind = synonym ? "synonym" : "common name";
 
@@ -703,7 +721,8 @@ function SubRowGroup({
   items,
   synonym,
   acceptedId,
-  parentError = false
+  parentError = false,
+  parentSkipped = false
 }: {
   label: string;
   icon: any;
@@ -712,6 +731,8 @@ function SubRowGroup({
   acceptedId;
   // True when the given (main) name is in an ERROR state.
   parentError?: boolean;
+  // True when the user switched the given (main) name to "No change".
+  parentSkipped?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -720,13 +741,13 @@ function SubRowGroup({
     let update = 0;
     let error = 0;
     items.forEach((it) => {
-      const { action } = getSubRowState(it, synonym, acceptedId, parentError);
+      const { action } = getSubRowState(it, synonym, acceptedId, parentError, parentSkipped);
       if (action === "CREATE") create++;
       else if (action === "UPDATE") update++;
       else if (action === "ERROR") error++;
     });
     return { create, update, error };
-  }, [items, synonym, acceptedId, parentError]);
+  }, [items, synonym, acceptedId, parentError, parentSkipped]);
 
   return (
     // lazyMount/unmountOnExit: closed lists (the default) render nothing
@@ -770,7 +791,13 @@ function SubRowGroup({
             const [name, , status, rawPosition] = it.split("|");
             // Common names: 4th field is the preferred flag.
             const isPreferred = !synonym && (rawPosition ?? "").trim().toLowerCase() === "true";
-            const { action, error } = getSubRowState(it, synonym, acceptedId, parentError);
+            const { action, error } = getSubRowState(
+              it,
+              synonym,
+              acceptedId,
+              parentError,
+              parentSkipped
+            );
             // Only show changes inside the tags when they'll actually be applied.
             const changes =
               action === "UPDATE" ? getSubRowChanges(it, synonym, acceptedId) : [];
@@ -1085,7 +1112,7 @@ const BatchRow = memo(function BatchRow({
   item: UploadRow;
   index: number;
   speciesChecked: boolean;
-  onToggleSpecies: (index: number, id: any) => void;
+  onToggleSpecies: (index: number) => void;
   onActionChange: (index: number, value: string) => void;
 }) {
   const hierarchyNodes = useMemo(() => parseHierarchy(item["hierarchy"]), [item]);
@@ -1108,6 +1135,7 @@ const BatchRow = memo(function BatchRow({
     acceptedId = item["status"].split("#")[2];
   }
   const isError = item["action"] === "ERROR";
+  const isSkipped = isSkippedByUser(item);
 
   return (
     <Box borderWidth="1px" borderColor={isError ? "red.200" : "gray.200"} borderRadius="lg" p={4}>
@@ -1183,7 +1211,7 @@ const BatchRow = memo(function BatchRow({
         <SpeciesPageToggle
           item={item}
           checked={speciesChecked}
-          onToggle={() => onToggleSpecies(index, item["id"])}
+          onToggle={() => onToggleSpecies(index)}
         />
       </Box>
 
@@ -1195,6 +1223,7 @@ const BatchRow = memo(function BatchRow({
           synonym={true}
           acceptedId={status == "ACCEPTED" ? item["taxonId"] : acceptedId}
           parentError={isError}
+          parentSkipped={isSkipped}
         />
       )}
       {item["commonNames"] && item["commonNames"].length > 0 && (
@@ -1205,6 +1234,7 @@ const BatchRow = memo(function BatchRow({
           synonym={false}
           acceptedId={item["taxonId"]}
           parentError={isError}
+          parentSkipped={isSkipped}
         />
       )}
     </Box>
@@ -1213,32 +1243,35 @@ const BatchRow = memo(function BatchRow({
 
 export default function TaxonomyBatchUploadComponent() {
   const [uploadResult, setUploadResult] = useState<UploadRow[]>([]);
-  const [excludedIds, setExcludedIds] = useState<Set<any>>(new Set());
+  // Indexes (in uploadResult) of rows unchecked while "select all" is on. Rows come
+  // back from the server without an id, so the index is the only unique key.
+  const [excludedRows, setExcludedRows] = useState<Set<number>>(new Set());
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isUploading, setIsUploading] = useState(false);
   const [selectAll, setSelectAll] = useState<boolean>(false);
 
   // Single source of truth for "will a species page be created for this row?"
-  // - Select All mode: every eligible row is selected unless its id is in excludedIds.
+  // - Select All mode: every eligible row is selected unless its index is in excludedRows.
   // - Normal mode: selected when the row's speciesId is "CREATE".
+  // Rows that aren't submitted are never selected.
   const isSpeciesSelected = useCallback(
-    (item: any) => {
-      if (!canCreateSpecies(item)) return false;
-      return selectAll ? !excludedIds.has(item["id"]) : item["speciesId"] === "CREATE";
+    (item: UploadRow, index: number) => {
+      if (!canCreateSpecies(item) || !isSubmittedRow(item)) return false;
+      return selectAll ? !excludedRows.has(index) : item["speciesId"] === "CREATE";
     },
-    [selectAll, excludedIds]
+    [selectAll, excludedRows]
   );
 
   // Toggles species page creation for one row, in whichever mode is active.
   const toggleSpecies = useCallback(
-    (index: number, id: any) => {
+    (index: number) => {
       if (selectAll) {
-        setExcludedIds((prev) => {
+        setExcludedRows((prev) => {
           const next = new Set(prev);
-          if (next.has(id)) {
-            next.delete(id);
+          if (next.has(index)) {
+            next.delete(index);
           } else {
-            next.add(id);
+            next.add(index);
           }
           return next;
         });
@@ -1279,20 +1312,21 @@ export default function TaxonomyBatchUploadComponent() {
     return counts;
   }, [uploadResult]);
 
-  // Rows that could get a species page (no page yet, not in error) and how
+  // Rows that could get a species page (no page yet, will be submitted) and how
   // many of them are currently selected — shown in the toolbar.
   const speciesEligible = useMemo(
-    () => uploadResult.filter((r) => canCreateSpecies(r) && r.action !== "ERROR"),
+    () => uploadResult.filter((r) => canCreateSpecies(r) && isSubmittedRow(r)),
     [uploadResult]
   );
   const speciesSelectedCount = useMemo(
-    () => speciesEligible.filter(isSpeciesSelected).length,
-    [speciesEligible, isSpeciesSelected]
+    () => uploadResult.filter(isSpeciesSelected).length,
+    [uploadResult, isSpeciesSelected]
   );
 
   // Counts of what will be created / updated. Respects user overrides on sub-rows.
-  // Names in an ERROR state are not submitted (see buildAcceptedPayload), so
-  // nothing tied to them — species page, synonyms, common names — is counted.
+  // Names in an ERROR state or switched to "No change" are not submitted (see
+  // buildAcceptedPayload), so nothing tied to them — species page, synonyms,
+  // common names — is counted.
   const getChangeSummary = useCallback(() => {
     let namesCreate = 0;
     let namesUpdate = 0;
@@ -1301,13 +1335,13 @@ export default function TaxonomyBatchUploadComponent() {
     let commonNamesCreate = 0;
     let speciesCreate = 0;
 
-    uploadResult.forEach((item: any) => {
-      // Skip errored names entirely: no species page, synonyms or common names.
-      if (item["action"] === "ERROR") return;
+    uploadResult.forEach((item, index) => {
+      // Skip unsubmitted names entirely: no species page, synonyms or common names.
+      if (!isSubmittedRow(item)) return;
 
       if (item["action"] === "CREATE") namesCreate++;
       if (item["action"] === "UPDATE") namesUpdate++;
-      if (isSpeciesSelected(item)) speciesCreate++;
+      if (isSpeciesSelected(item, index)) speciesCreate++;
 
       (item["synonyms"] || []).forEach((syn: string) => {
         const action = getSubRowComputedAction(syn, true, item["taxonId"]);
@@ -1332,7 +1366,6 @@ export default function TaxonomyBatchUploadComponent() {
   }, [uploadResult, isSpeciesSelected]);
 
   const [termsAccepted, setTermsAccepted] = useState<boolean>(true);
-  const [, setFile] = useState<File | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Set once the server has accepted a batch upload; the upload itself keeps
@@ -1384,7 +1417,7 @@ export default function TaxonomyBatchUploadComponent() {
           setUploadResult(Array.isArray(data) ? data : []);
           setVisibleCount(PAGE_SIZE);
           setSelectAll(false);
-          setExcludedIds(new Set());
+          setExcludedRows(new Set());
           setCurrentStep(2);
         } else {
           // The backend sends the reason as plain text on 400 (e.g. unreadable file)
@@ -1486,10 +1519,7 @@ export default function TaxonomyBatchUploadComponent() {
 
     return uploadResult
       .map((item, rowIndex) => ({ item, rowIndex }))
-      .filter(
-        ({ item }) =>
-          item["action"] === "CREATE" || item["action"] === "NOOP" || item["action"] === "UPDATE"
-      )
+      .filter(({ item }) => isSubmittedRow(item))
       .map(({ item, rowIndex }) => ({
         scientificName: item["scientificName"],
         status: item["status"],
@@ -1518,7 +1548,7 @@ export default function TaxonomyBatchUploadComponent() {
         targetMatchId: item["targetMatchId"] ?? null,
         targetMatchDatabaseName: item["targetMatchDatabaseName"] ?? null,
         speciesId: canCreateSpecies(item)
-          ? isSpeciesSelected(item)
+          ? isSpeciesSelected(item, rowIndex)
             ? "CREATE"
             : null
           : item["speciesId"]
@@ -1543,8 +1573,7 @@ export default function TaxonomyBatchUploadComponent() {
         setUploadResult([]);
         setVisibleCount(PAGE_SIZE);
         setSelectAll(false);
-        setExcludedIds(new Set());
-        setFile(null);
+        setExcludedRows(new Set());
       } else {
         notification("Could not start the batch upload");
       }
@@ -1636,7 +1665,11 @@ export default function TaxonomyBatchUploadComponent() {
                       </Heading>
                       <Button
                         colorPalette="blue"
-                        onClick={() => fileUpload.openFilePicker()}
+                        onClick={(e) => {
+                          // the dropzone around this button also opens the picker on click
+                          e.stopPropagation();
+                          fileUpload.openFilePicker();
+                        }}
                         mb={8}
                       >
                         {t("traits:trait_matching.browse_button")}
@@ -1688,7 +1721,7 @@ export default function TaxonomyBatchUploadComponent() {
                   disabled={speciesEligible.length === 0}
                   onClick={() => {
                     setSelectAll((prev) => !prev);
-                    setExcludedIds(new Set());
+                    setExcludedRows(new Set());
                   }}
                 >
                   <LuCopyCheck />
@@ -1702,7 +1735,7 @@ export default function TaxonomyBatchUploadComponent() {
                     key={index}
                     item={item}
                     index={index}
-                    speciesChecked={isSpeciesSelected(item)}
+                    speciesChecked={isSpeciesSelected(item, index)}
                     onToggleSpecies={toggleSpecies}
                     onActionChange={changeAction}
                   />
@@ -1711,7 +1744,7 @@ export default function TaxonomyBatchUploadComponent() {
               {uploadResult.length > visibleCount && (
                 <Box textAlign="center" mt={4}>
                   <Text fontSize="sm" color="gray.600" mb={2}>
-                    {`Showing ${visibleCount} of ${uploadResult.length}. All names are submitted, including the ones not shown.`}
+                    {`Showing ${visibleCount} of ${uploadResult.length}. Names not shown are submitted too.`}
                   </Text>
                   <Button variant="outline" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
                     {`Show ${Math.min(PAGE_SIZE, uploadResult.length - visibleCount)} more`}
@@ -1734,7 +1767,7 @@ export default function TaxonomyBatchUploadComponent() {
                 <Button
                   colorPalette="blue"
                   onClick={() => setConfirmOpen(true)}
-                  disabled={!termsAccepted}
+                  disabled={!termsAccepted || !uploadResult.some(isSubmittedRow)}
                   width={{ base: "full", sm: "auto" }}
                 >
                   {t("traits:trait_matching.batch_upload")}

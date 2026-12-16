@@ -130,6 +130,11 @@ export function BasicTable({
     const current = latest.current;
     const prev = lastSyncedLength.current;
     lastSyncedLength.current = dataLength;
+
+    // The list was replaced (e.g. a filter changed) rather than extended by the next page,
+    // so "select all" from the previous list must not carry over to the new one.
+    if (dataLength < prev) selectAllMode.current = !!defaultSelectAll;
+
     if (!current.isSelectable || !selectAllMode.current || !dataLength) return;
 
     if (prev > 0 && dataLength > prev) {
@@ -137,7 +142,7 @@ export function BasicTable({
     } else if (!(prev > 0 && dataLength >= prev)) {
       current.toggleAllRowsSelected(true);
     }
-  }, [dataLength]);
+  }, [dataLength, defaultSelectAll]);
 
   useEffect(() => {
     const current = latest.current;

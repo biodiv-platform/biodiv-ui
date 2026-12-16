@@ -17,6 +17,10 @@
   "add": "ಸೇರಿಸಿ",
   "add_trait": "ಗುಣಲಕ್ಷಣವನ್ನು ಸೇರಿಸಿ",
   "and": "ಮತ್ತು",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "ರದ್ದುಮಾಡಿ",
   "clear": "ತೆರವುಗೊಳಿಸಿ",
   "close": "ಮುಚ್ಚಿ",
