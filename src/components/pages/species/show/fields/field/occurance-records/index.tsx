@@ -105,11 +105,11 @@ const OccuranceRecoardSpeciesField = forwardRef(
       return data;
     };
 
-    // inside a group with a spatial rule, GBIF records outside its area are greyed out
+    // inside a group with a spatial rule, its area is drawn on the map
     const { currentGroup } = useGlobalState();
     const groupGBIF = useGroupGBIFRules(currentGroup?.id || undefined);
     const occurrenceGrid = useOccurrenceGrid(species.taxonomyDefinition.id, fetchGridData, {
-      greyOutsideArea: groupGBIF.rules?.area
+      area: groupGBIF.rules?.area
     });
     const occurrenceMapStyles = useOccurrenceMapStyles();
 
@@ -124,7 +124,7 @@ const OccuranceRecoardSpeciesField = forwardRef(
       >
         <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
         <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
-        <DensityLegend withOutsideArea={occurrenceGrid.withOutsideArea} />
+        <DensityLegend withArea={occurrenceGrid.withArea} />
         {/* naksha keeps the layers it was first given, so the map waits for the group's rules */}
         {occurrenceMapStyles && !groupGBIF.loading && (
           <NakshaMaplibreLayers

@@ -1,4 +1,5 @@
 import { Box, useBreakpointValue } from "@chakra-ui/react";
+import { fitViewState, getAreaBBox } from "@components/pages/common/occurrence-map/area";
 import useOccurrenceMapStyles from "@components/pages/common/occurrence-map/basemap";
 import {
   DensityLegend,
@@ -16,7 +17,7 @@ import { hasAccess } from "@utils/auth";
 import { getMapCenter } from "@utils/location";
 import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 const NakshaMaplibreLayers: any = dynamic(
   () => import("naksha-components-react").then((mod: any) => mod.NakshaMaplibreLayers),
@@ -78,25 +79,49 @@ export default function Map() {
     return data;
   };
 
-  // GBIF records take the place of the observations layer: all of them on the main portal,
-  // and on a group's portal those its taxonomic and spatial rules take, when GBIF records can
+  // GBIF records take the place of the observations layer: all of them on the main portal, and
+  // on a group's portal those in its taxonomic rules, with its area drawn, when GBIF records can
   // follow all its rules (see useGroupGBIFRules)
   const groupGBIF = useGroupGBIFRules(userGroupId);
-  const gbifFilter = groupGBIF.rules?.homepageFilter ?? undefined;
+  const homepage = groupGBIF.rules?.homepage;
+  const gbifFilter = useMemo(
+    () => (homepage?.taxa ? { taxa: homepage.taxa } : undefined),
+    [homepage]
+  );
   const withSources =
-    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) && (!userGroupId || !!gbifFilter);
-  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, { gbifFilter });
+    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) && (!userGroupId || !!homepage);
+  const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, {
+    gbifFilter,
+    area: groupGBIF.rules?.area
+  });
   const occurrenceMapStyles = useOccurrenceMapStyles(withSources);
 
+  // a group with an area starts on it, fitted to the map's size
+  const [mapSize, setMapSize] = useState<{ width: number; height: number }>();
+  const measureMap = useCallback((node: HTMLDivElement | null) => {
+    if (node) setMapSize({ width: node.clientWidth, height: node.clientHeight });
+  }, []);
+  const areaBBox = useMemo(
+    () => (occurrenceGrid.withArea ? getAreaBBox(groupGBIF.rules?.area) : undefined),
+    [occurrenceGrid.withArea, groupGBIF.rules?.area]
+  );
+  const startView = useMemo(
+    () => (areaBBox && mapSize ? fitViewState(areaBBox, mapSize.width, mapSize.height) : mapCenter),
+    [areaBBox, mapSize, mapCenter]
+  );
+
   // the observations layer is replaced by the layer of the source picked in the dropdown, as
-  // on the species and observation maps
-  const occurrenceLayerId = occurrenceGrid.selectedLayers[0];
+  // on the species and observation maps, followed by the group's area
+  // a new array on every render, so the memo is keyed on its ids
+  const occurrenceLayerKey = occurrenceGrid.selectedLayers.join(",");
   const selectedLayers = useMemo(
     () =>
       withSources
-        ? geoserverLayers.map((id) => (id === OBSERVATIONS_LAYER_ID ? occurrenceLayerId : id))
+        ? geoserverLayers.flatMap((id) =>
+            id === OBSERVATIONS_LAYER_ID ? occurrenceLayerKey.split(",") : [id]
+          )
         : geoserverLayers,
-    [withSources, occurrenceLayerId]
+    [withSources, occurrenceLayerKey]
   );
 
   // naksha keeps the layers it was first given, so a group's map waits for its rules
@@ -106,13 +131,14 @@ export default function Map() {
 
   if (withSources) {
     return (
-      <Box position="relative" h="100%">
+      <Box position="relative" h="100%" ref={measureMap}>
         <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
         <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
-        <DensityLegend />
-        {occurrenceMapStyles && (
+        <DensityLegend withArea={occurrenceGrid.withArea} />
+        {/* naksha keeps the view it was first given, so a group's map waits for the map's size */}
+        {occurrenceMapStyles && (!areaBBox || mapSize) && (
           <NakshaMaplibreLayers
-            defaultViewState={mapCenter}
+            defaultViewState={startView}
             minZoom={zoom.min}
             loadToC={false}
             showToC={false}

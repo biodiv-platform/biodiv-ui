@@ -72,11 +72,11 @@ export default function ClusterMap({
 
   // GBIF occurrences are matched to IBP taxa, so the sources need a taxon
   const withSources = showGBIF && !!filter?.taxon;
-  // inside a group with a spatial rule, GBIF records outside its area are greyed out
+  // inside a group with a spatial rule, its area is drawn on the map
   const { currentGroup } = useGlobalState();
   const groupGBIF = useGroupGBIFRules(withSources ? currentGroup?.id || undefined : undefined);
   const occurrenceGrid = useOccurrenceGrid(filter?.taxon, fetchGridData, {
-    greyOutsideArea: groupGBIF.rules?.area
+    area: groupGBIF.rules?.area
   });
   // an unidentified observation has no grid, but keeps the same basemap and controls; with no
   // GBIF records on the map it leaves out the GBIF citation
@@ -96,7 +96,7 @@ export default function ClusterMap({
         <>
           <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
           <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
-          <DensityLegend withOutsideArea={occurrenceGrid.withOutsideArea} />
+          <DensityLegend withArea={occurrenceGrid.withArea} />
         </>
       )}
       <LazyLoad height={422} once={true}>

@@ -1,4 +1,4 @@
-import { GBIFGridFilter, GBIFTaxon } from "@services/external-occurrences.service";
+import { GBIFTaxon } from "@services/external-occurrences.service";
 import { axGetTaxonDetails, axGetTaxonTree } from "@services/taxonomy.service";
 import { axGetUserGroupRules } from "@services/usergroup.service";
 import { useEffect, useState } from "react";
@@ -12,16 +12,16 @@ const KINGDOM_RANKS = ["genus", "species"];
 
 /** A user group's rules, for GBIF records */
 export interface GroupGBIFRules {
-  /** the group's area: its enabled spatial rules as one GeoJSON; undefined when it has none */
+  /** the group's area: its enabled spatial rules as one GeoJSON, drawn on its maps; undefined when it has none */
   area?: object;
   /**
-   * GBIF records the group's homepage map shows: those in its taxonomic rules and its area.
-   * null when GBIF records can't follow its rules: they only carry a taxon and a place, so a
-   * group with a user, date or trait rule, a taxonomic rule at a rank GBIF has no column for
-   * (e.g. subfamily) or no rule at all keeps its IBP-only map rather than showing GBIF records
-   * it doesn't take
+   * GBIF records the group's homepage map shows: those in its taxonomic rules (taxa), or all of
+   * them when it has only a spatial rule, whose area is drawn on the map rather than filtering
+   * the records. null when GBIF records can't follow its rules: a group with a user, date or
+   * trait rule, a taxonomic rule at a rank GBIF has no column for (e.g. subfamily) or no rule at
+   * all keeps its IBP-only map rather than showing GBIF records it doesn't take
    */
-  homepageFilter: GBIFGridFilter | null;
+  homepage: { taxa?: GBIFTaxon[] } | null;
 }
 
 /** A taxonomic rule's taxon in GBIF's classification, or null when GBIF has no column for its rank */
@@ -47,8 +47,8 @@ const toArea = (spatialRules: { spatialData?: string; isEnabled?: boolean }[] = 
   return geometries.length ? { type: "GeometryCollection", geometries } : undefined;
 };
 
-/** The GBIF filter of a group's taxonomic and spatial rules, or null (see homepageFilter) */
-const toHomepageFilter = async (rules, area?: object): Promise<GBIFGridFilter | null> => {
+/** The GBIF records of a group's homepage map, or null (see GroupGBIFRules.homepage) */
+const toHomepage = async (rules, area?: object): Promise<{ taxa?: GBIFTaxon[] } | null> => {
   if (!rules.hasTaxonomicRule && !rules.hasSpatialRule) return null;
   if (
     rules.hasUserRule ||
@@ -58,7 +58,8 @@ const toHomepageFilter = async (rules, area?: object): Promise<GBIFGridFilter | 
   ) {
     return null;
   }
-  // a spatial rule whose polygons are all disabled or don't parse takes no records
+  // without an area to draw (its polygons are all disabled or don't parse), GBIF records
+  // all over the country would look like the group's own
   if (rules.hasSpatialRule && !area) return null;
 
   let taxa: GBIFTaxon[] | undefined;
@@ -73,7 +74,7 @@ const toHomepageFilter = async (rules, area?: object): Promise<GBIFGridFilter | 
     if (!found.every(Boolean)) return null;
     taxa = found as GBIFTaxon[];
   }
-  return { ...(taxa && { taxa }), ...(area && { area }) };
+  return taxa ? { taxa } : {};
 };
 
 /** Rules read so far, per group, so the homepage and every map on a page read them once */
@@ -85,12 +86,12 @@ const getGroupGBIFRules = (userGroupId): Promise<GroupGBIFRules> => {
       const { success, data: rules } = await axGetUserGroupRules(userGroupId);
       if (!success || !rules) throw new Error(`Could not read the rules of group ${userGroupId}`);
       const area = rules.hasSpatialRule ? toArea(rules.spartialRuleList) : undefined;
-      return { area, homepageFilter: await toHomepageFilter(rules, area) };
+      return { area, homepage: await toHomepage(rules, area) };
     })().catch((e) => {
       console.error(e);
       // not kept, so the next map tries again
       groupRules.delete(userGroupId);
-      return { homepageFilter: null };
+      return { homepage: null };
     });
     groupRules.set(userGroupId, read);
   }

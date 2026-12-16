@@ -11,8 +11,6 @@ interface OccurrenceCellSummaryProps {
   bbox?: number[];
   /** limits that link to a taxon */
   taxonId?: number;
-  /** a line under the count, e.g. that the records are outside the group's area */
-  note?: string;
 }
 
 /** Observation list filter value for a box: closed ring of "lon,lat" pairs */
@@ -23,8 +21,7 @@ const toLocationFilter = ([west, south, east, north]: number[]) =>
 export default function OccurrenceCellSummary({
   properties,
   bbox,
-  taxonId,
-  note
+  taxonId
 }: OccurrenceCellSummaryProps) {
   const count = properties?.count || 0;
   const sources = OCCURRENCE_SOURCES.filter(
@@ -36,7 +33,6 @@ export default function OccurrenceCellSummary({
       <Text fontWeight="bold" fontSize="md">
         {count.toLocaleString()} observations
       </Text>
-      {note && <Text color="gray.600">{note}</Text>}
       {sources.length > 1 &&
         sources.map(({ value, label, color }) => (
           <HStack key={value} gap={2}>

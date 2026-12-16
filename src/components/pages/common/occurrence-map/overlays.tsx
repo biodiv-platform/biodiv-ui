@@ -6,9 +6,11 @@ import { LuCheck, LuChevronDown, LuChevronUp, LuLayers } from "react-icons/lu";
 import {
   DENSITY_BREAKS,
   DENSITY_PALETTE,
+  GROUP_AREA_COLOR,
   OCCURRENCE_SOURCES,
   OccurrenceSource,
-  OUTSIDE_AREA_PALETTE
+  OUTSIDE_AREA_COLOR,
+  OUTSIDE_AREA_OPACITY
 } from "./constants";
 import { OccurrenceTotals } from "./use-occurrence-grid";
 
@@ -161,9 +163,10 @@ const DENSITY_TICKS = ["1", ...DENSITY_BREAKS.map((start) => formatCount(start -
  * Density legend at the bottom-left of an occurrence map: one
  * segmented colour bar, each colour running between the ticks under it (the last is 5k+)
  *
- * @param withOutsideArea also a grey bar for GBIF records outside the group's area
+ * @param withArea also keys for the user group's area drawn on the map and the dimmed map
+ * outside it
  */
-export function DensityLegend({ withOutsideArea = false }: { withOutsideArea?: boolean }) {
+export function DensityLegend({ withArea = false }: { withArea?: boolean }) {
   const segment = 100 / DENSITY_PALETTE.length;
 
   return (
@@ -192,15 +195,41 @@ export function DensityLegend({ withOutsideArea = false }: { withOutsideArea?: b
             </Text>
           ))}
         </Box>
-        {withOutsideArea && (
+        {withArea && (
           <HStack gap={1.5} mt={1}>
-            <HStack gap={0} h="8px" w="42px" borderRadius="sm" overflow="hidden" flexShrink={0}>
-              {OUTSIDE_AREA_PALETTE.map((color) => (
-                <Box key={color} flex={1} h="full" bg={color} />
-              ))}
-            </HStack>
+            <Box
+              h="10px"
+              w="18px"
+              flexShrink={0}
+              borderWidth="2px"
+              borderColor={GROUP_AREA_COLOR}
+            />
             <Text fontSize="2xs" lineHeight="12px" color="gray.600">
-              GBIF, outside the group&apos;s area
+              Group&apos;s area
+            </Text>
+          </HStack>
+        )}
+        {withArea && (
+          <HStack gap={1.5} mt={1}>
+            {/* a density colour under the mask, as cells outside the area look */}
+            <Box
+              position="relative"
+              h="10px"
+              w="18px"
+              flexShrink={0}
+              borderRadius="sm"
+              overflow="hidden"
+              bg={DENSITY_PALETTE[3]}
+            >
+              <Box
+                position="absolute"
+                inset={0}
+                bg={OUTSIDE_AREA_COLOR}
+                opacity={OUTSIDE_AREA_OPACITY}
+              />
+            </Box>
+            <Text fontSize="2xs" lineHeight="12px" color="gray.600">
+              Outside the group&apos;s area
             </Text>
           </HStack>
         )}

@@ -6,29 +6,65 @@ import {
 } from "@services/external-occurrences.service";
 import { useMemo, useState } from "react";
 
+import { getAreaMask } from "./area";
 import OccurrenceCellSummary from "./cell-summary";
 import {
   DENSITY_BREAKS,
   DENSITY_CELL_OUTLINE,
   DENSITY_PALETTE,
   getOccurrenceLayerId,
+  GROUP_AREA_COLOR,
+  GROUP_AREA_LINE_LAYER_ID,
+  GROUP_AREA_LINE_WIDTH,
+  GROUP_AREA_MASK_LAYER_ID,
   OCCURRENCE_SOURCES,
   OccurrenceSource,
-  OUTSIDE_AREA_LAYER_ID,
-  OUTSIDE_AREA_PALETTE
+  OUTSIDE_AREA_COLOR,
+  OUTSIDE_AREA_OPACITY
 } from "./constants";
 
 interface OccurrenceGridOptions {
-  /** without a taxonId, only the GBIF records that match it (a user group's rules) */
+  /** without a taxonId, only the GBIF records that match it (a user group's taxonomic rules) */
   gbifFilter?: GBIFGridFilter;
-  /**
-   * a user group's area: the GBIF records inside it are shown as usual, the ones outside it in
-   * a grey layer underneath
-   */
-  greyOutsideArea?: object;
+  /** a user group's area (GeoJSON): outlined over the grid, which is dimmed outside it */
+  area?: object;
 }
 
-const OUTSIDE_AREA_NOTE = "Outside the group's area";
+/**
+ * naksha layers that draw an area's border and dim everything outside it: naksha passes
+ * `source` to a MapLibre source and draws the style in `data.styles`, so a GeoJSON source with
+ * its own style needs no naksha service
+ */
+const getAreaLayers = (area: object) => {
+  const mask = getAreaMask(area);
+  if (!mask) return [];
+
+  return [
+    {
+      id: GROUP_AREA_LINE_LAYER_ID,
+      data: area,
+      style: {
+        type: "line",
+        paint: { "line-color": GROUP_AREA_COLOR, "line-width": GROUP_AREA_LINE_WIDTH }
+      }
+    },
+    {
+      id: GROUP_AREA_MASK_LAYER_ID,
+      data: mask,
+      style: {
+        type: "fill",
+        paint: { "fill-color": OUTSIDE_AREA_COLOR, "fill-opacity": OUTSIDE_AREA_OPACITY }
+      }
+    }
+  ].map(({ id, data, style }) => ({
+    id,
+    title: "Group area",
+    // drawn over the grid, so hover and click pass through to it
+    interactive: false,
+    source: { type: "geojson", data },
+    data: { styleIndex: 0, styles: [{ colors: { id, ...style } }] }
+  }));
+};
 
 const LAYER_DATA = {
   index: "extended_observation",
@@ -84,27 +120,23 @@ const sumCells = (cells: Record<string, OccurrenceCell>, present: string[]) =>
 export default function useOccurrenceGrid(
   taxonId,
   fetchIbpGridData,
-  { gbifFilter, greyOutsideArea }: OccurrenceGridOptions = {}
+  { gbifFilter, area }: OccurrenceGridOptions = {}
 ) {
   const [source, setSource] = useState<OccurrenceSource>("all");
   const [totals, setTotals] = useState<Partial<Record<OccurrenceSource, OccurrenceTotals>>>({});
 
   // naksha keeps the layers it was first given, so they are built once per taxon and group
   const layers = useMemo(() => {
-    const insideFilter: GBIFGridFilter | undefined = greyOutsideArea
-      ? { ...(taxonId && { taxonId: Number(taxonId) }), area: greyOutsideArea }
-      : gbifFilter;
-
     const fetchGBIFGridData = async (geoProps) => {
-      const { data } = insideFilter
-        ? await axGetGBIFFilteredGrid(insideFilter, geoProps)
+      const { data } = gbifFilter
+        ? await axGetGBIFFilteredGrid(gbifFilter, geoProps)
         : taxonId
         ? await axGetGBIFTaxonGrid(taxonId, geoProps)
         : await axGetGBIFGrid(geoProps);
       return data;
     };
 
-    const getFetcher = (layerSource: OccurrenceSource) => async (geoProps) => {
+    const fetchCells = async (layerSource: OccurrenceSource, geoProps) => {
       const [ibp, gbif] = await Promise.all([
         layerSource !== "gbif" ? fetchIbpGridData(geoProps) : undefined,
         layerSource !== "ibp" ? fetchGBIFGridData(geoProps) : undefined
@@ -123,7 +155,7 @@ export default function useOccurrenceGrid(
       title: `${label} Occurrences`,
       source: {
         type: "grid",
-        fetcher: getFetcher(value),
+        fetcher: (geoProps) => fetchCells(value, geoProps),
         colors: DENSITY_PALETTE,
         breaks: DENSITY_BREAKS,
         outlineColor: DENSITY_CELL_OUTLINE,
@@ -135,49 +167,21 @@ export default function useOccurrenceGrid(
       ),
       data: LAYER_DATA
     }));
-    if (!insideFilter || !greyOutsideArea) return sourceLayers;
+    return area ? [...sourceLayers, ...getAreaLayers(area)] : sourceLayers;
+  }, [taxonId, gbifFilter, area]);
 
-    // GBIF records outside the group's area, in grey; a cell on the boundary can have records
-    // on both sides, so it is in both layers
-    const outsideAreaLayer = {
-      id: OUTSIDE_AREA_LAYER_ID,
-      title: "GBIF Occurrences outside the group's area",
-      source: {
-        type: "grid",
-        fetcher: async (geoProps) => {
-          const { data } = await axGetGBIFFilteredGrid(
-            { ...insideFilter, outsideArea: true },
-            geoProps
-          );
-          return toCells({ gbif: data || {} });
-        },
-        colors: OUTSIDE_AREA_PALETTE,
-        breaks: DENSITY_BREAKS,
-        outlineColor: DENSITY_CELL_OUTLINE,
-        opacity: 0.75
-      },
-      onHover: ({ feature }) => (
-        <OccurrenceCellSummary properties={feature?.properties} note={OUTSIDE_AREA_NOTE} />
-      ),
-      onClick: ({ feature }) => (
-        <OccurrenceCellSummary properties={feature?.properties} note={OUTSIDE_AREA_NOTE} />
-      ),
-      data: LAYER_DATA
-    };
-    return [...sourceLayers, outsideAreaLayer];
-  }, [taxonId, gbifFilter, greyOutsideArea]);
-
-  // naksha draws the first selected layer on top, so the grey layer goes under the source's
-  const withOutsideArea = !!greyOutsideArea && source !== "ibp";
+  // naksha draws the first selected layer on top, so the border and the mask go over the grid;
+  // they are not interactive, so the grid still has the popups
+  const withArea = layers.some((layer) => layer.id === GROUP_AREA_LINE_LAYER_ID);
   return {
     source,
     setSource,
     totals: totals[source],
     layers,
-    selectedLayers: withOutsideArea
-      ? [getOccurrenceLayerId(source), OUTSIDE_AREA_LAYER_ID]
+    selectedLayers: withArea
+      ? [GROUP_AREA_LINE_LAYER_ID, GROUP_AREA_MASK_LAYER_ID, getOccurrenceLayerId(source)]
       : [getOccurrenceLayerId(source)],
-    /** whether the map shows GBIF records outside the group's area in grey */
-    withOutsideArea
+    /** whether the map draws a user group's area and dims everything outside it */
+    withArea
   };
 }
