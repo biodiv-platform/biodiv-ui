@@ -14,7 +14,7 @@ export const getSpeciesFieldHeaders = (fieldData) => {
  * @warning CONTAINS HACKY FUNCTIONS once done ask back-end to impliment according to clean payload
  */
 export const normalizeSpeciesPayload = (fieldsMeta, traitsMeta, speciesData, speciesGroupData) => {
-  const { fieldData: fieldsData, facts: traitsData, taxonomyDefinition } = speciesData;
+  const { fieldData: fieldsData, facts: traitsData, taxonomyDefinition, speciesGroup } = speciesData;
 
   /**
    * TRAITS: restructure and merge with values
@@ -63,7 +63,10 @@ export const normalizeSpeciesPayload = (fieldsMeta, traitsMeta, speciesData, spe
     ...speciesData,
     fieldData: fieldsMeta_4,
     currentSpeciesGroup:
-      speciesGroupData.find((o) => o.id === taxonomyDefinition?.groupId)?.name || null,
+      speciesGroup?.name ||
+      speciesGroupData?.find((o) => o.id === (speciesGroup?.id ?? taxonomyDefinition?.groupId))
+        ?.name ||
+      null,
     facts: null
   };
 };

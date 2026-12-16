@@ -135,7 +135,7 @@ export default function SpeciesGallery() {
             </Carousel.IndicatorGroup>
           </Carousel.Root>
         ) : (
-          <NoSlide speciesGroup={species.currentSpeciesGroup} />
+          <NoSlide speciesGroup={species.currentSpeciesGroup || species.speciesGroup?.name} />
         )}
       </Box>
     </Box>

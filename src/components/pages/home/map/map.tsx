@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box, useBreakpointValue } from "@chakra-ui/react";
 import useOccurrenceMapStyles from "@components/pages/common/occurrence-map/basemap";
 import {
   DensityLegend,
@@ -34,9 +34,21 @@ const geoserverLayers: string[] = SITE_CONFIG.HOME.MAP || [];
 
 const OBSERVATIONS_LAYER_ID = "global-observations";
 
-/** Overlay offsets that clear naksha's 40px layers and info buttons, 16px from the corners */
-const OVERLAY_TOP = "20px";
-const OVERLAY_SIDE = "64px";
+/**
+ * Starting zoom and furthest zoom-out of the homepage map. Phones (narrow maps) start further
+ * out so all of India fits; both can zoom out only a little past their start
+ */
+const ZOOM = {
+  base: { start: 2.5, min: 2.2 },
+  md: { start: 3.3, min: 2.8 }
+};
+
+/**
+ * Latitude the homepage map is centred on: the middle of the occurrence grid, which runs from
+ * marine records south of the Nicobar Islands (about 4.2°N) to Ladakh (about 35.9°N), so all
+ * of it fits at the desktop starting zoom
+ */
+const CENTER_LATITUDE = 20.9;
 
 export default function Map() {
   /**
@@ -45,7 +57,11 @@ export default function Map() {
    */
   const { currentGroup, isLoggedIn } = useGlobalState();
   const userGroupId = currentGroup?.id || undefined;
-  const mapCenter = useMemo(() => getMapCenter(3.5), []);
+  const zoom = useBreakpointValue(ZOOM, { ssr: false }) ?? ZOOM.md;
+  const mapCenter = useMemo(
+    () => getMapCenter(zoom.start, { latitude: CENTER_LATITUDE }),
+    [zoom.start]
+  );
   const canManagePublishing = isLoggedIn && hasAccess([Role.Admin]);
   const { lang } = useTranslation();
 
@@ -67,8 +83,8 @@ export default function Map() {
   const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData);
   const occurrenceMapStyles = useOccurrenceMapStyles(withSources);
 
-  // naksha resets its layer selection whenever this array changes, which would drop layers
-  // turned on in the layers panel, so it only changes with the source
+  // the observations layer is replaced by the layer of the source picked in the dropdown, as
+  // on the species and observation maps
   const occurrenceLayerId = occurrenceGrid.selectedLayers[0];
   const selectedLayers = useMemo(
     () =>
@@ -81,22 +97,15 @@ export default function Map() {
   if (withSources) {
     return (
       <Box position="relative" h="100%">
-        <OccurrenceSourceMenu
-          value={occurrenceGrid.source}
-          onChange={occurrenceGrid.setSource}
-          top={OVERLAY_TOP}
-          left={OVERLAY_SIDE}
-        />
-        <OccurrenceTotalsPanel
-          totals={occurrenceGrid.totals}
-          top={OVERLAY_TOP}
-          right={OVERLAY_SIDE}
-        />
+        <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
+        <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
         <DensityLegend />
         {occurrenceMapStyles && (
           <NakshaMaplibreLayers
             defaultViewState={mapCenter}
-            loadToC={true}
+            minZoom={zoom.min}
+            loadToC={false}
+            showToC={false}
             lang={lang}
             managePublishing={canManagePublishing}
             nakshaApiEndpoint={ENDPOINT.NAKSHA}
@@ -120,6 +129,7 @@ export default function Map() {
   return (
     <NakshaMaplibreLayers
       defaultViewState={mapCenter}
+      minZoom={zoom.min}
       loadToC={true}
       lang={lang}
       managePublishing={canManagePublishing}
