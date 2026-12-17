@@ -52,7 +52,11 @@ const ZOOM = {
  */
 const CENTER_LATITUDE = 20.9;
 
-export default function Map() {
+/**
+ * @param showGbifOccurrences on a group's portal, whether GBIF occurrences can replace the
+ * observations layer (the group's homepage setting); the main portal always shows them
+ */
+export default function Map({ showGbifOccurrences = true }: { showGbifOccurrences?: boolean }) {
   /**
    * Do not remove `undefined` from `userGroupId`
    * so key will be automatically removed if `null`
@@ -81,15 +85,16 @@ export default function Map() {
 
   // GBIF records take the place of the observations layer: all of them on the main portal, and
   // on a group's portal those in its taxonomic rules, with its area drawn, when GBIF records can
-  // follow all its rules (see useGroupGBIFRules)
-  const groupGBIF = useGroupGBIFRules(userGroupId);
+  // follow all its rules (see useGroupGBIFRules) and the group has not turned them off
+  const groupGBIF = useGroupGBIFRules(showGbifOccurrences ? userGroupId : undefined);
   const homepage = groupGBIF.rules?.homepage;
   const gbifFilter = useMemo(
     () => (homepage?.taxa ? { taxa: homepage.taxa } : undefined),
     [homepage]
   );
   const withSources =
-    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) && (!userGroupId || !!homepage);
+    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) &&
+    (!userGroupId || (showGbifOccurrences && !!homepage));
   const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, {
     gbifFilter,
     area: groupGBIF.rules?.area

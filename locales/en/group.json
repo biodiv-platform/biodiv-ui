@@ -112,6 +112,7 @@
       "vertical_slider_label": "Vertical Slide (Slides move up and down)"
     },
     "module_stats": "Module Stats",
+    "gbif_occurrences": "GBIF Occurrences on Map",
     "observation_map": "Observation Distribution Map",
     "recent_observation": "Recent Observation",
     "remove": {

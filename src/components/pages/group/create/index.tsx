@@ -199,6 +199,7 @@ export default function CreateGroupPageComponent({
         showRecentObservation: Yup.boolean(),
         showGridMap: Yup.boolean(),
         showPartners: Yup.boolean(),
+        showGbifOccurrences: Yup.boolean(),
         mediaToggle: Yup.boolean()
       })
     ),
@@ -210,6 +211,7 @@ export default function CreateGroupPageComponent({
       showGridMap: true,
       showPartners: true,
       showDesc: true,
+      showGbifOccurrences: true,
       mediaToggle: true,
       spacialCoverage: null
     }
@@ -248,6 +250,7 @@ export default function CreateGroupPageComponent({
         showPartners,
         showRecentObservation,
         showStats,
+        showGbifOccurrences,
         description
       } = hForm.getValues();
       let miniGallery_overall_success = true;
@@ -289,6 +292,7 @@ export default function CreateGroupPageComponent({
         showPartners,
         showRecentObservation,
         showStats,
+        showGbifOccurrences,
         description
       };
       const { success: group_success } = await axUpdateGroupHomePageDetails(
@@ -624,6 +628,10 @@ export default function CreateGroupPageComponent({
                     <SwitchField
                       name="showGridMap"
                       label={t("group:homepage_customization.observation_map")}
+                    />
+                    <SwitchField
+                      name="showGbifOccurrences"
+                      label={t("group:homepage_customization.gbif_occurrences")}
                     />
                     <SwitchField
                       name="showDesc"

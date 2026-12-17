@@ -5,14 +5,15 @@ import LazyLoad from "react-lazyload";
 
 const Map = dynamic(() => import("./map"), { ssr: false });
 
-export default function MapContainer() {
+/** @param showGbifOccurrences see the map's prop */
+export default function MapContainer({ showGbifOccurrences }: { showGbifOccurrences?: boolean }) {
   const isOnline = useOnlineStatus();
 
   return (
     <Box mb={10}>
       <LazyLoad height="500" once={true}>
         <Box h="500px" bg="gray.100" borderRadius="lg" className="fade" overflow="hidden">
-          {isOnline && <Map />}
+          {isOnline && <Map showGbifOccurrences={showGbifOccurrences} />}
         </Box>
       </LazyLoad>
     </Box>

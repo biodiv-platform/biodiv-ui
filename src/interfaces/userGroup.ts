@@ -161,6 +161,8 @@ export interface GroupHomePageData {
   showGridMap?: boolean;
   showPartners?: boolean;
   showDesc?: boolean;
+  /** GBIF occurrences on the homepage map, when the group's rules allow it */
+  showGbifOccurrences?: boolean;
   description?: string;
   stats?: Stats;
   gallerySlider?: GroupGallerySlider[];
@@ -270,6 +272,8 @@ export interface UserGroup {
   showGridMap?: boolean;
   showPartners?: boolean;
   showDesc?: boolean;
+  /** GBIF occurrences on the homepage map, when the group's rules allow it */
+  showGbifOccurrences?: boolean;
   habitatIds?: number /* int64 */[];
   speciesGroupIds?: number /* int64 */[];
 }
@@ -357,6 +361,8 @@ export interface UserGroupHomePageEditData {
   showGridMap?: boolean;
   showPartners?: boolean;
   showDesc?: boolean;
+  /** GBIF occurrences on the homepage map, when the group's rules allow it */
+  showGbifOccurrences?: boolean;
   description?: string;
   gallerySlider?: GroupGallerySlider[];
 }

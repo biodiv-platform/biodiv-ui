@@ -94,6 +94,7 @@
       "show_image_upload": "ફોટો અપલોડર બતાવો",
       "title": "મુખ્ય ખેલ"
     },
+    "gbif_occurrences": "નકશા પર GBIF ઘટનાઓ",
     "hint": "વર્ણનો, સામગ્રી આંકડા, વગેરે જેવા હોમપેજ ઘટકો ચાલુ અથવા બંધ કરો.",
     "mini_gallery_setup": {
       "active_label": "સક્ષમ",
