@@ -77,6 +77,8 @@
       "title": "પાના"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "ડેટાબેટેબલ્સ",
       "title": "પ્રજાતિઓ"
     }
   },

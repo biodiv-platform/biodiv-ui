@@ -77,6 +77,8 @@
       "title": "পৃষ্ঠা"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "Datatables.",
       "title": "প্রজাতি"
     }
   },

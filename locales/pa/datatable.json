@@ -15,13 +15,16 @@
   "is_verified": "ਨਿਰੀਖਣ ਪ੍ਰਮਾਣਿਤ",
   "list": {
     "all": "ਸਾਰੇ ਵੇਖੋ/ਡਾਉਨਲੋਡ ਕਰੋ",
-    "title": "ਡਾਟਾਟੇਬਲ"
+    "title": "ਡਾਟਾਟੇਬਲ",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "ਟਿਕਾਣਾ",
   "location_accuracy": "ਸਥਾਨ ਦੀ ਸ਼ੁੱਧਤਾ",
   "location_scale": "ਸਥਾਨ ਸਕੇਲ",
   "media_uploader": "ਮੀਡੀਆ ਅਪਲੋਡਰ",
   "methods": "ਤਰੀਕੇ",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "ਡੇਟਾ ਨੂੰ ਬਣਾਉਣ ਵਿੱਚ ਅਸਮਰੱਥ",
     "sheet_upload_error": "ਪੱਤਰ ਅਪਲੋਡ ਕਰਨ ਵਿੱਚ ਅਸਮਰੱਥ",
@@ -40,13 +43,20 @@
     "geo_privacy": "ਜੀਓ ਗੋਪਨੀਯਤਾ",
     "id": "ਆਈਡੀ",
     "observed_at": "ਸਥਾਨ ਦਾ ਨਾਮ",
+    "rank": "Rank",
     "s_group": "ਸਪੀਸੀਜ਼ ਸਮੂਹ",
     "scientific_name": "ਵਿਗਿਆਨਕ ਨਾਮ",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "ਉਪਭੋਗਤਾ ਦੀ ਜਾਣਕਾਰੀ"
   },
   "taxonomy": "ਟੈਕਸੋਨੋਮਿਕ ਕਵਰੇਜ",
   "temporal": "ਟੈਂਪੋਰਲ ਕਵਰੇਜ",
   "title": "ਜਨਰਲ ਮੈਟਾਡੇਟਾ",
   "type": "ਕਿਸਮ",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "ਦੁਬਾਰਾ ਅਪਲੋਡ ਕਰੋ"
 }

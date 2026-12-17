@@ -15,13 +15,16 @@
   "is_verified": "পর্যবেক্ষণ যাচাই",
   "list": {
     "all": "সব দেখুন/ডাউনলোড করুন",
-    "title": "ডেটাটেবল"
+    "title": "ডেটাটেবল",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "অবস্থান",
   "location_accuracy": "অবস্থান সঠিকতা",
   "location_scale": "অবস্থান আইশের",
   "media_uploader": "মিডিয়া আপলোডার",
   "methods": "পদ্ধতি",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "Datatable তৈরি করতে অক্ষম",
     "sheet_upload_error": "শীট আপলোড করতে অক্ষম",
@@ -40,13 +43,20 @@
     "geo_privacy": "জিও গোপনীয়তা",
     "id": "আইডি",
     "observed_at": "স্থানের নাম",
+    "rank": "Rank",
     "s_group": "প্রজাতি গ্রুপ",
     "scientific_name": "বৈজ্ঞানিক নাম",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "ব্যবহারকারীর তথ্য"
   },
   "taxonomy": "Taxonomic কভারেজ",
   "temporal": "সাময়িক কভারেজ",
   "title": "জেনারেল মেটাডাটা",
   "type": "টাইপ.",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "আবার আপলোড করুন"
 }

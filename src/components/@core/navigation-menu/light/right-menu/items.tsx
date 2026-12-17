@@ -6,7 +6,17 @@ export default [
   {
     active: SITE_CONFIG.SPECIES.ACTIVE,
     name: "header:menu_secondary.species.",
-    to: "/species/list"
+    rows: [
+      {
+        name: "all_species",
+        to: "/species/list"
+      },
+      {
+        name: "datatables",
+        to: "/datatable/list",
+        params: { type: "SPECIES" }
+      }
+    ]
   },
   {
     active: SITE_CONFIG.OBSERVATION.ACTIVE,
@@ -18,7 +28,8 @@ export default [
       },
       {
         name: "datatables",
-        to: "/datatable/list"
+        to: "/datatable/list",
+        params: { type: "OBSERVATIONS" }
       }
     ]
   },

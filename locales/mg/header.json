@@ -77,6 +77,8 @@
       "title": "Pejy"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "Datatables",
       "title": "karazana"
     }
   },

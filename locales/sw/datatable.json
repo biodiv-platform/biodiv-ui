@@ -15,13 +15,16 @@
   "is_verified": "Uchunguzi kuthibitishwa.",
   "list": {
     "all": "angalia zote / pakua",
-    "title": "Maelezo"
+    "title": "Maelezo",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "Mahali",
   "location_accuracy": "Usahihi wa mahali",
   "location_scale": "Eneo la kiwango cha eneo",
   "media_uploader": "Media uploader.",
   "methods": "Njia",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "Haiwezi kuunda datatable.",
     "sheet_upload_error": "Haiwezi kupakia karatasi",
@@ -40,13 +43,20 @@
     "geo_privacy": "Geo Faragha",
     "id": "ID",
     "observed_at": "Weka Jina",
+    "rank": "Rank",
     "s_group": "Kikundi cha Species",
     "scientific_name": "Jina la kisayansi.",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "Maelezo ya mtumiaji"
   },
   "taxonomy": "Chanjo ya taxonomic.",
   "temporal": "Chanjo ya muda",
   "title": "Metadata kuu",
   "type": "Andika",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "Pakia tena"
 }

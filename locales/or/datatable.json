@@ -15,13 +15,16 @@
   "is_verified": "ପର୍ଯ୍ୟବେକ୍ଷଣ ଯାଞ୍ଚ |",
   "list": {
     "all": "ସମସ୍ତ ଦେଖନ୍ତୁ / ଡାଉନଲୋଡ୍ କରନ୍ତୁ |",
-    "title": "ଡାଟାବେସ୍"
+    "title": "ଡାଟାବେସ୍",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "ଅବସ୍ଥାନ",
   "location_accuracy": "ଅବସ୍ଥାନ ସଠିକତା |",
   "location_scale": "ଅବସ୍ଥାନ ସ୍କେଲ",
   "media_uploader": "ମିଡିଆ ଅପଲୋଡର୍ |",
   "methods": "ପଦ୍ଧତି",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "ଡାଟାବାଟ ସୃଷ୍ଟି କରିବାରେ ଅସମର୍ଥ |",
     "sheet_upload_error": "ସିଟ୍ ଅପଲୋଡ୍ କରିବାକୁ ଅସମର୍ଥ |",
@@ -40,13 +43,20 @@
     "geo_privacy": "ଜିଓ ଗୋପନୀୟତା |",
     "id": "ପରିଚୟ",
     "observed_at": "ସ୍ଥାନ ନାମ",
+    "rank": "Rank",
     "s_group": "ପ୍ରଜାତି ଗୋଷ୍ଠୀ |",
     "scientific_name": "ବ scientific ଜ୍ଞାନିକ ନାମ",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "ବ୍ୟବହାରକାରୀ ସୂଚନା"
   },
   "taxonomy": "ଟ୍ୟାକ୍ସୋନୋମିକ୍ କଭରେଜ୍ |",
   "temporal": "ସାମୟିକ କଭରେଜ୍ |",
   "title": "ସାଧାରଣ ମେଟାଡାଟା |",
   "type": "ଟାଇପ୍ କରନ୍ତୁ |",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "ପୁନର୍ବାର ଅପଲୋଡ୍ କରନ୍ତୁ |"
 }

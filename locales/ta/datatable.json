@@ -15,13 +15,16 @@
   "is_verified": "அவதானிப்பு சரிபார்க்கப்பட்டது",
   "list": {
     "all": "அனைத்தையும் பார்க்க/பதிவிறக்கவும்",
-    "title": "தரவு"
+    "title": "தரவு",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "புவியிடம்",
   "location_accuracy": "புவியிடத்தின் துல்லியம்",
   "location_scale": "புவியிட அளவுகோல்",
   "media_uploader": "ஊடக பதிவேற்றி",
   "methods": "முறைகள்",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "தரவு அட்டவணையை உருவாக்க முடியவில்லை",
     "sheet_upload_error": "தாள் பதிவேற்ற முடியவில்லை",
@@ -40,13 +43,20 @@
     "geo_privacy": "புவியிட தனியுரிமை",
     "id": "அடையாளம்",
     "observed_at": "இடப்பெயர்",
+    "rank": "Rank",
     "s_group": "இனத்தொகுதி",
     "scientific_name": "அறிவியல் பெயர்",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "பயனர் தகவல்"
   },
   "taxonomy": "வகைப்பாடு பரவல்",
   "temporal": "காலஞ்சார்ந்த பரவல்",
   "title": "பொது விவரணை",
   "type": "வகை",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "மீண்டும் பதிவேற்றவும்"
 }

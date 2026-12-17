@@ -7,6 +7,7 @@ import MapIcon from "@icons/map";
 import MessageIcon from "@icons/message";
 import PawIcon from "@icons/paw";
 import { DATE_ACCURACY } from "@static/constants";
+import { DATATABLE_TYPE, DATATABLE_TYPE_LABEL } from "@static/datatable";
 import { formatDateReadableFromUTC } from "@utils/date";
 import { getUserImage } from "@utils/media";
 import { getInjectableHTML } from "@utils/text";
@@ -49,6 +50,7 @@ export default function InfoTab({ datatable }: InfoTabInterface) {
   const { t } = useTranslation();
   const { species } = useDataTableList();
   const { currentGroup } = useGlobalState();
+  const isSpecies = datatable?.dataTableType === DATATABLE_TYPE.SPECIES;
 
   const groupOptions = useMemo(
     () =>
@@ -78,7 +80,11 @@ export default function InfoTab({ datatable }: InfoTabInterface) {
                   __html: getInjectableHTML(datatable?.title || t("common:unknown"))
                 }}
               />
-              <Badge colorPalette="red">{datatable.dataTableType}</Badge>
+              <Badge colorPalette={isSpecies ? "green" : "red"}>
+                {DATATABLE_TYPE_LABEL[datatable.dataTableType]
+                  ? t(DATATABLE_TYPE_LABEL[datatable.dataTableType])
+                  : datatable.dataTableType}
+              </Badge>
             </HStack>
           </LocalLink>
         </Flex>
@@ -91,17 +97,19 @@ export default function InfoTab({ datatable }: InfoTabInterface) {
             children={datatable?.geographicalCoveragePlaceName}
           />
 
-          <MetaBlock
-            icon={<CalendarIcon size={"sm"} />}
-            tooltip={t("common:observed_on")}
-            children={
-              datatable?.temporalCoverageDateAccuracy === DATE_ACCURACY.UNKNOWN ? (
-                <Text>{t("common:unknown")}</Text>
-              ) : (
-                formatDateReadableFromUTC(datatable?.temporalCoverageFromDate)
-              )
-            }
-          />
+          {!isSpecies && (
+            <MetaBlock
+              icon={<CalendarIcon size={"sm"} />}
+              tooltip={t("common:observed_on")}
+              children={
+                datatable?.temporalCoverageDateAccuracy === DATE_ACCURACY.UNKNOWN ? (
+                  <Text>{t("common:unknown")}</Text>
+                ) : (
+                  formatDateReadableFromUTC(datatable?.temporalCoverageFromDate)
+                )
+              }
+            />
+          )}
 
           <MetaBlock
             icon={<MessageIcon size={"sm"} />}

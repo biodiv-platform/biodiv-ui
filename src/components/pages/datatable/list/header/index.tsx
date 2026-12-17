@@ -1,6 +1,6 @@
 import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { PageHeading } from "@components/@core/layout";
-import { sortByOptions } from "@static/datatable";
+import { DATATABLE_LIST_TITLE, DATATABLE_TYPE, sortByOptions } from "@static/datatable";
 import { format } from "indian-number-format";
 import useTranslation from "next-translate/useTranslation";
 
@@ -22,7 +22,9 @@ export default function Header() {
 
   return (
     <>
-      <PageHeading>📚 {t("datatable:list.title")}</PageHeading>
+      <PageHeading>
+        📚 {t(DATATABLE_LIST_TITLE[filter?.type || DATATABLE_TYPE.OBSERVATIONS])}
+      </PageHeading>
       <Flex
         mt={4}
         direction={{ base: "column", md: "row" }}

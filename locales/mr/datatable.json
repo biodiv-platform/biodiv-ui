@@ -15,13 +15,16 @@
   "is_verified": "निरीक्षण सत्यापित",
   "list": {
     "all": "सर्व पहा/डाउनलोड करा",
-    "title": "डेटाटेबल्स"
+    "title": "डेटाटेबल्स",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "स्थान",
   "location_accuracy": "स्थान अचूकता",
   "location_scale": "स्थान स्केल",
   "media_uploader": "मीडिया अपलोडर",
   "methods": "पद्धती",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "डेटाटेबल तयार करण्यास अक्षम",
     "sheet_upload_error": "पत्रक अपलोड करण्यात अक्षम",
@@ -40,13 +43,20 @@
     "geo_privacy": "भौगोलिक गोपनीयता",
     "id": "आयडी",
     "observed_at": "ठिकाणाचे नाव",
+    "rank": "Rank",
     "s_group": "प्रजाती गट",
     "scientific_name": "शास्त्रीय नाव",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "वापरकर्ता माहिती"
   },
   "taxonomy": "करमुक्त कव्हरेज",
   "temporal": "तात्पुरती कव्हरेज",
   "title": "सामान्य मेटाडाटा",
   "type": "प्रकार",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "पुन्हा अपलोड करा"
 }

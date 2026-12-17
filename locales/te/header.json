@@ -77,6 +77,8 @@
       "title": "పేజీలు"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "Datatables.",
       "title": "జాతులు"
     }
   },

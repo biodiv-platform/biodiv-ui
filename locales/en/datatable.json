@@ -15,13 +15,16 @@
   "is_verified": "Observation Verified",
   "list": {
     "all": "view all/download",
-    "title": "Datatables"
+    "title": "Datatables",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "Location",
   "location_accuracy": "Location Accuracy",
   "location_scale": "Location Scale",
   "media_uploader": "Media Uploader",
   "methods": "Methods",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "Unable to create datatable",
     "sheet_upload_error": "Unable to Upload sheet",
@@ -40,13 +43,20 @@
     "geo_privacy": "Geo Privacy",
     "id": "ID",
     "observed_at": "Place Name",
+    "rank": "Rank",
     "s_group": "Species Group",
     "scientific_name": "Scientific Name",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "User Info"
   },
   "taxonomy": "Taxonomic Coverage",
   "temporal": "Temporal Coverage",
   "title": "General Metadata",
   "type": "Type",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "Upload Again"
 }

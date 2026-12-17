@@ -77,6 +77,8 @@
       "title": "பக்கங்கள்"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "தரவு அட்டவணைகள்",
       "title": "இனங்கள்"
     }
   },

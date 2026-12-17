@@ -77,6 +77,8 @@
       "title": "Pages"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "Datatables",
       "title": "Species"
     }
   },

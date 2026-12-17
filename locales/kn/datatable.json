@@ -15,13 +15,16 @@
   "is_verified": "ವೀಕ್ಷಣೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
   "list": {
     "all": "ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ/ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-    "title": "ಅಂಕಿಅಂಶಗಳು"
+    "title": "ಅಂಕಿಅಂಶಗಳು",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "ಸ್ಥಳ",
   "location_accuracy": "ಸ್ಥಳದ ನಿಖರತೆ",
   "location_scale": "ಸ್ಥಳದ ಸ್ಕೇಲ್",
   "media_uploader": "ಮಾಧ್ಯಮ ಅಪ್ಲೋಡರ್",
   "methods": "ವಿಧಾನಗಳು",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "ಡೇಟಾ ಟೇಬಲ್ ಅನ್ನು ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
     "sheet_upload_error": "ಹಾಳೆಯನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
@@ -40,13 +43,20 @@
     "geo_privacy": "ಭೂಗೌಪ್ಯತೆ",
     "id": "ಐಡಿ",
     "observed_at": "ಸ್ಥಳದ ಹೆಸರು",
+    "rank": "Rank",
     "s_group": "ಪ್ರಭೇದದ ಗುಂಪು",
     "scientific_name": "ವೈಜ್ಞಾನಿಕ ಹೆಸರು",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "ಬಳಕೆದಾರರ ಮಾಹಿತಿ"
   },
   "taxonomy": "ಜೀವಿವರ್ಗೀಕರಣ ವ್ಯಾಪ್ತಿ",
   "temporal": "ತಾತ್ಕಾಲಿಕ ವ್ಯಾಪ್ತಿ",
   "title": "ಸಾಮಾನ್ಯ ಮೆಟಾಡೇಟಾ",
   "type": "ವಿಧ",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "ಮತ್ತೊಮ್ಮೆ ಅಪ್ಲೋಡ್ ಮಾಡಿ"
 }

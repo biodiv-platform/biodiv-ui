@@ -23,3 +23,18 @@ export const sortByOptions = [
   { name: "common:list.sort_options.last_updated", key: "lastRevised" },
   { name: "common:list.sort_options.latest", key: "createdOn" }
 ];
+
+export const DATATABLE_TYPE = {
+  OBSERVATIONS: "OBSERVATIONS",
+  SPECIES: "SPECIES"
+};
+
+export const DATATABLE_LIST_TITLE = {
+  [DATATABLE_TYPE.OBSERVATIONS]: "datatable:list.title_observations",
+  [DATATABLE_TYPE.SPECIES]: "datatable:list.title_species"
+};
+
+export const DATATABLE_TYPE_LABEL = {
+  [DATATABLE_TYPE.OBSERVATIONS]: "datatable:type_options.observations",
+  [DATATABLE_TYPE.SPECIES]: "datatable:type_options.species"
+};

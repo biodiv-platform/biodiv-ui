@@ -15,13 +15,16 @@
   "is_verified": "Voamarina ny fandinihana",
   "list": {
     "all": "jereo daholo / misintona",
-    "title": "Datatables"
+    "title": "Datatables",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "Toerana",
   "location_accuracy": "Toerana marina",
   "location_scale": "Toerana misy toerana",
   "media_uploader": "Media Uploader",
   "methods": "fomba",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "Tsy afaka namorona datatable",
     "sheet_upload_error": "Tsy afaka nampiditra takelaka",
@@ -40,13 +43,20 @@
     "geo_privacy": "Tsiambaratelo Geo",
     "id": "ID",
     "observed_at": "Anaran-toerana",
+    "rank": "Rank",
     "s_group": "Vondron-karazany",
     "scientific_name": "Anarana siantifika",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "Mombamomba ny mpampiasa"
   },
   "taxonomy": "Ny fandrakofana taxonomika",
   "temporal": "Fandrakofana ara-nofo",
   "title": "General Metadata",
   "type": "Karazana",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "Alefaso indray"
 }

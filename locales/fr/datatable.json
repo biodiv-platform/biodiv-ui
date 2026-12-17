@@ -15,13 +15,16 @@
   "is_verified": "Observation vérifiée",
   "list": {
     "all": "tout voir/télécharger",
-    "title": "Tables de données"
+    "title": "Tables de données",
+    "title_observations": "Datatables d'observations",
+    "title_species": "Datatables d'espèces"
   },
   "location": "Emplacement",
   "location_accuracy": "Précision de l'emplacement",
   "location_scale": "Échelle de localisation",
   "media_uploader": "Téléchargeur de média",
   "methods": "Méthodes",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "Impossible de créer une table de données",
     "sheet_upload_error": "Impossible de télécharger une feuille",
@@ -40,13 +43,20 @@
     "geo_privacy": "Confidentialité géographique",
     "id": "identifiant",
     "observed_at": "Nom de lieu",
+    "rank": "Rank",
     "s_group": "Groupe d'espèces",
     "scientific_name": "Nom scientifique",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "Informations utilisateur"
   },
   "taxonomy": "Couverture taxonomique",
   "temporal": "Couverture temporelle",
   "title": "Métadonnées générales",
   "type": "Taper",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "Télécharger à nouveau"
 }

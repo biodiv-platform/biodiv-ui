@@ -24,6 +24,7 @@ export interface showPageFilters {
   limit?: string;
   sort?: string;
   userGroupId?: string;
+  type?: string;
 }
 
 interface DataTableFilterContextProps {
@@ -68,6 +69,7 @@ export const DataTableFilterContextProvider = (props: DataTableFilterContextProp
 
       const { data } = await axGetDataTableList(filter.f);
       setDataTableData((_draft) => {
+        _draft.n = data?.count || 0;
         if (data?.list?.length) {
           _draft.l.push(...deDupeList(_draft.l, data.list));
           _draft.hasMore = data?.count > Number(filter.f.offset) && data?.count !== _draft.l.length;
@@ -94,7 +96,7 @@ export const DataTableFilterContextProvider = (props: DataTableFilterContextProp
 
   const resetFilter = () => {
     setFilter((_draft) => {
-      _draft.f = { offset: 0 };
+      _draft.f = { offset: 0, type: _draft.f.type };
     });
   };
   return (

@@ -77,6 +77,8 @@
       "title": "ಪುಟಗಳು"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "ಡೇಟಾಟೇಬಲ್ ಗಳು",
       "title": "ಪ್ರಭೇದಗಳು"
     }
   },

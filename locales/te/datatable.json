@@ -15,13 +15,16 @@
   "is_verified": "పరిశీలన ధృవీకరించబడింది",
   "list": {
     "all": "అన్నీ వీక్షించండి/డౌన్‌లోడ్ చేయండి",
-    "title": "డేటాబేస్‌లు"
+    "title": "డేటాబేస్‌లు",
+    "title_observations": "Observation Datatables",
+    "title_species": "Species Datatables"
   },
   "location": "స్థానం",
   "location_accuracy": "స్థానం ఖచ్చితత్వం",
   "location_scale": "స్థానం స్థాయి",
   "media_uploader": "మీడియా అప్లోడర్",
   "methods": "పద్ధతులు",
+  "no_species": "No species are linked to this datatable",
   "notifications": {
     "error": "Datatable సృష్టించడం సాధ్యం కాలేదు",
     "sheet_upload_error": "షీట్ను అప్లోడ్ చేయడం సాధ్యం కాలేదు",
@@ -40,13 +43,20 @@
     "geo_privacy": "జియో గోప్యత",
     "id": "Id.",
     "observed_at": "స్థలం పేరు",
+    "rank": "Rank",
     "s_group": "జాతుల సమూహం",
     "scientific_name": "శాస్త్రీయ పేరు",
+    "species_id": "Species ID",
+    "status": "Status",
     "user_info": "వాడుకరి సమాచారం"
   },
   "taxonomy": "వర్గీకరణ కవరేజ్",
   "temporal": "తాత్కాలిక కవరేజ్",
   "title": "జనరల్ మెటాడేటా",
   "type": "రకం",
+  "type_options": {
+    "observations": "Observations",
+    "species": "Species"
+  },
   "upload_again": "మళ్ళీ అప్లోడ్ చేయండి"
 }

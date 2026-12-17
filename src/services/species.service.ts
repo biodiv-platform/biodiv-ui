@@ -404,3 +404,21 @@ export const axReindexSpecies = async (speciesId) => {
     return { success: false, data: [] };
   }
 };
+
+/**
+ * Species linked to a species datatable, a page at a time
+ * @returns {success, data: {total, list}}; each list item has id, taxonConceptId, name,
+ *   italicisedForm, rank, status, position and dateCreated
+ */
+export const axGetSpeciesByDatatableId = async (datatableId, offset = 0, limit = 20) => {
+  try {
+    const { data } = await plainHttp.get(
+      `${ENDPOINT.SPECIES}/v1/species/datatable/${datatableId}`,
+      { params: { offset, limit } }
+    );
+    return { success: true, data };
+  } catch (e) {
+    console.error(e);
+    return { success: false, data: { total: 0, list: [] } };
+  }
+};

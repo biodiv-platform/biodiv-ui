@@ -5,12 +5,14 @@ import SITE_CONFIG from "@configs/site-config";
 import { axGroupList } from "@services/app.service";
 import { axGetDataTableList } from "@services/datatable.service";
 import { axGetspeciesGroups } from "@services/observation.service";
+import { DATATABLE_TYPE } from "@static/datatable";
 import { absoluteUrl } from "@utils/basic";
 import { getLanguageId } from "@utils/i18n";
 
 function DataTableListPage({ dataTableData, initialFilterParams, speciesGroups }) {
   return (
     <DataTableFilterContextProvider
+      key={initialFilterParams?.type}
       filter={initialFilterParams}
       species={speciesGroups}
       dataTableData={dataTableData}
@@ -30,7 +32,12 @@ export const getServerSideProps = async (ctx) => {
     currentGroup: { groupId }
   } = await axGroupList(aURL, getLanguageId(ctx.locale)?.ID ?? SITE_CONFIG.LANG.DEFAULT_ID);
 
-  const initialFilterParams = { ...DEFAULT_PARAMS, ...ctx.query, userGroupId: groupId };
+  // Observations → Datatables and Species → Datatables each show only their own type
+  const type =
+    ctx.query.type === DATATABLE_TYPE.SPECIES
+      ? DATATABLE_TYPE.SPECIES
+      : DATATABLE_TYPE.OBSERVATIONS;
+  const initialFilterParams = { ...DEFAULT_PARAMS, ...ctx.query, type, userGroupId: groupId };
   const { data } = await axGetDataTableList(initialFilterParams);
   const { data: speciesGroups } = await axGetspeciesGroups();
 

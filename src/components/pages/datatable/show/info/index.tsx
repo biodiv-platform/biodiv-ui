@@ -6,6 +6,7 @@ import CheckIcon from "@icons/check";
 import CrossIcon from "@icons/cross";
 import { SpeciesGroup } from "@interfaces/observation";
 import { DATE_ACCURACY } from "@static/constants";
+import { DATATABLE_TYPE, DATATABLE_TYPE_LABEL } from "@static/datatable";
 import { formatDateReadableFromUTC } from "@utils/date";
 import { covertToSentenceCase, getInjectableHTML } from "@utils/text";
 import useTranslation from "next-translate/useTranslation";
@@ -19,6 +20,7 @@ interface IInfoProps {
 
 export default function Info({ dataTable: dt, speciesGroups }: IInfoProps) {
   const { t } = useTranslation();
+  const isSpecies = dt?.dataTableType === DATATABLE_TYPE.SPECIES;
 
   return (
     <Box p={4} mb={4} className="white-box">
@@ -40,24 +42,26 @@ export default function Info({ dataTable: dt, speciesGroups }: IInfoProps) {
 
         <ResponsiveInfo title="form:place">{dt?.geographicalCoveragePlaceName}</ResponsiveInfo>
 
-        <ResponsiveInfo title="common:observed_on">
-          <Stack direction={"row"}>
-            <Text mr={1}>
-              {dt?.temporalCoverageDateAccuracy === DATE_ACCURACY.UNKNOWN
-                ? t("common:unknown")
-                : formatDateReadableFromUTC(dt?.temporalCoverageFromDate)}
-            </Text>
-            {dt?.temporalCoverageDateAccuracy === DATE_ACCURACY.ACCURATE && (
-              <Tooltip
-                title={t("form:date_accuracy_options.accurate")}
-                // shouldWrapChildren={true}
-                showArrow={true}
-              >
-                <CheckIcon color="green.500" size={"sm"} />
-              </Tooltip>
-            )}
-          </Stack>
-        </ResponsiveInfo>
+        {!isSpecies && (
+          <ResponsiveInfo title="common:observed_on">
+            <Stack direction={"row"}>
+              <Text mr={1}>
+                {dt?.temporalCoverageDateAccuracy === DATE_ACCURACY.UNKNOWN
+                  ? t("common:unknown")
+                  : formatDateReadableFromUTC(dt?.temporalCoverageFromDate)}
+              </Text>
+              {dt?.temporalCoverageDateAccuracy === DATE_ACCURACY.ACCURATE && (
+                <Tooltip
+                  title={t("form:date_accuracy_options.accurate")}
+                  // shouldWrapChildren={true}
+                  showArrow={true}
+                >
+                  <CheckIcon color="green.500" size={"sm"} />
+                </Tooltip>
+              )}
+            </Stack>
+          </ResponsiveInfo>
+        )}
 
         <ResponsiveInfo title="form:created_on">
           <Stack direction={"row"}>
@@ -138,19 +142,25 @@ export default function Info({ dataTable: dt, speciesGroups }: IInfoProps) {
         )}
         {dt?.dataTableType && (
           <ResponsiveInfo title="datatable:type">
-            <Box gridColumn="2/5">{covertToSentenceCase(dt?.dataTableType)}</Box>
+            <Box gridColumn="2/5">
+              {DATATABLE_TYPE_LABEL[dt.dataTableType]
+                ? t(DATATABLE_TYPE_LABEL[dt.dataTableType])
+                : covertToSentenceCase(dt?.dataTableType)}
+            </Box>
           </ResponsiveInfo>
         )}
 
-        <ResponsiveInfo title="datatable:is_verified">
-          <Stack direction={"row"}>
-            {dt?.isVerified ? (
-              <CheckIcon color="green.500" size={"sm"} />
-            ) : (
-              <CrossIcon color="red.500" size={"sm"} />
-            )}
-          </Stack>
-        </ResponsiveInfo>
+        {!isSpecies && (
+          <ResponsiveInfo title="datatable:is_verified">
+            <Stack direction={"row"}>
+              {dt?.isVerified ? (
+                <CheckIcon color="green.500" size={"sm"} />
+              ) : (
+                <CrossIcon color="red.500" size={"sm"} />
+              )}
+            </Stack>
+          </ResponsiveInfo>
+        )}
       </SimpleGrid>
     </Box>
   );

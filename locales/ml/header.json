@@ -77,6 +77,8 @@
       "title": "പേജിംഗ"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "ഡാറ്റാറ്റബിൾസ്",
       "title": "സ്പീഷീസ്"
     }
   },

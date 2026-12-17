@@ -77,6 +77,8 @@
       "title": "पृष्ठे"
     },
     "species": {
+      "all_species": "All Species",
+      "datatables": "डेटाटाटेबल्स",
       "title": "प्रजाती"
     }
   },
