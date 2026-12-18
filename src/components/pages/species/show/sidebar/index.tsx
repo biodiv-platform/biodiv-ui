@@ -20,7 +20,7 @@ export default function SpeciesSidebar({ traitsPerMonthRef }) {
       <TaxonTable />
       <LazyLoad height={450} once={true}>
         <TraitsPerMonth
-          ref={traitsPerMonthRef}
+          handleRef={traitsPerMonthRef}
           filter={{
             view: "stats",
             max: 8,

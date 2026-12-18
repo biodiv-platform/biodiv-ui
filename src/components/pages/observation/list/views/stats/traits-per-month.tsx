@@ -13,15 +13,16 @@ const LineGraph = dynamic(() => import("./line-graph"), { ssr: false });
 
 interface TraitsPerMonthProps {
   filter: any;
+  handleRef?: any;
 }
 
-const TraitsPerMonth = forwardRef(({ filter }: TraitsPerMonthProps, ref) => {
+const TraitsPerMonth = forwardRef(({ filter, handleRef }: TraitsPerMonthProps, ref) => {
   const traits = useTraitsDistributionData({ filter });
   const { t } = useTranslation();
   const chartRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(handleRef || ref, () => ({
     base64: () => {
       if (chartRef.current) {
         return chartRef.current.getBase64();
@@ -73,7 +74,7 @@ const TraitsPerMonth = forwardRef(({ filter }: TraitsPerMonthProps, ref) => {
         </Button>
       </BoxHeading>
       <Box position={"relative"}>
-        <LineGraph data={reversedList} ref={chartRef} />
+        <LineGraph data={reversedList} handleRef={chartRef} />
       </Box>
     </Box>
   );

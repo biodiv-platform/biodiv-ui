@@ -17,6 +17,10 @@
   "add": "జోడించు",
   "add_trait": "లక్షణాన్ని జోడించండి",
   "and": "మరియు",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "రద్దు చేయండి",
   "clear": "స్పష్టమైన",
   "close": "దగ్గరగా",

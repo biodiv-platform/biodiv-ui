@@ -16,18 +16,15 @@ interface MonthYearRow {
 interface StackedColumnChartProps {
   data: MonthYearRow[];
   h?: number;
+  handleRef?: any;
 }
 
 const MARGIN = { top: 16, right: 8, bottom: 32, left: 64 };
 
 const formatTick = new Intl.NumberFormat("en", { notation: "compact" }).format;
 
-/**
- * Observations per month as vertical columns, one stacked segment per year. The year chips
- * below show a single year (with its counts on the columns) and "All" stacks them again
- */
 const StackedColumnChart = forwardRef(function StackedColumnChart(
-  { data, h = 320 }: StackedColumnChartProps,
+  { data, h = 320, handleRef }: StackedColumnChartProps,
   ref
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,10 +35,8 @@ const StackedColumnChart = forwardRef(function StackedColumnChart(
     () => Array.from(new Set(data.map(({ year }) => String(year)))).sort((a, b) => +a - +b),
     [data]
   );
-  // a year picked before the data changed may not be in the new data
   const activeYear = selectedYear && years.includes(selectedYear) ? selectedYear : undefined;
 
-  // same sequential scale as the horizontal chart, so years keep their colours across charts
   const colorOf = useMemo(() => {
     const domainMax = Math.ceil(1.5 * years.length);
     const scale = scaleSequential(interpolateYlGnBu).domain([0, domainMax]);
@@ -83,7 +78,7 @@ const StackedColumnChart = forwardRef(function StackedColumnChart(
     }
   };
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(handleRef || ref, () => ({
     downloadChart: () => downloadPng(),
     getBase64: () => getBase64PNG()
   }));

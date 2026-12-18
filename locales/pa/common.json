@@ -17,6 +17,10 @@
   "add": "ਸ਼ਾਮਲ ਕਰੋ",
   "add_trait": "ਗੁਣ ਸ਼ਾਮਲ ਕਰੋ",
   "and": "ਅਤੇ",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "ਰੱਦ ਕਰੋ",
   "clear": "ਸਾਫ",
   "close": "ਨੇੜੇ",

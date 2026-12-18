@@ -21,6 +21,7 @@ import BusProvider from "react-gbus";
 import Announcement from "@/components/@core/announcements";
 import { Toaster } from "@/components/ui/toaster";
 import { customTheme } from "@/configs/theme";
+import { axGetLatestNameMatchingFile } from "@/services/taxonomy.service";
 import { axGetActiveAnnouncement } from "@/services/utility.service";
 
 // Routes Cloudflare caches at the edge for all visitors, so their HTML must not depend on the user
@@ -45,6 +46,7 @@ interface AppProps {
   pages;
   languageId;
   announcement;
+  nameMatchingFile;
 }
 
 function MainApp({
@@ -55,6 +57,7 @@ function MainApp({
   user,
   languageId,
   announcement,
+  nameMatchingFile,
   pageProps
 }: AppProps) {
   const config = { header: true, footer: true, ...Component?.config };
@@ -70,7 +73,10 @@ function MainApp({
       // 1. Any select missing aria-label and title
       document.querySelectorAll("select:not([aria-label]):not([title])").forEach((el) => {
         const isMap = el.closest("#mapv") || el.closest(".naksha") || el.closest(".map-container");
-        el.setAttribute("aria-label", isMap ? "Map style" : (el.getAttribute("name") || "Select option"));
+        el.setAttribute(
+          "aria-label",
+          isMap ? "Map style" : el.getAttribute("name") || "Select option"
+        );
       });
 
       // 2. Any iframe missing title
@@ -161,7 +167,15 @@ function MainApp({
       <ChakraProvider value={customTheme}>
         <Toaster />
         <GlobalStateProvider
-          initialState={{ user, domain, groups, currentGroup, languageId, announcement }}
+          initialState={{
+            user,
+            domain,
+            groups,
+            currentGroup,
+            languageId,
+            announcement,
+            nameMatchingFile
+          }}
         >
           <Metadata />
           <div
@@ -201,13 +215,20 @@ MainApp.getInitialProps = async (appContext: AppContext) => {
     appContext.ctx.locale
   );
 
-  const { data: announcement } = await axGetActiveAnnouncement();
+  // Pages cached at the CDN are shared by all visitors, so nothing that belongs to the user
+  // (profile, name-matching file) may be part of their HTML.
+  const isCdnCached = appContext.ctx.req && CDN_CACHED_ROUTES.includes(appContext.router.pathname);
 
+  const [{ data: announcement }, { data: nameMatchingFile }] = await Promise.all([
+    axGetActiveAnnouncement(),
+    fullUser?.id && !isCdnCached
+      ? axGetLatestNameMatchingFile(fullUser.id, appContext.ctx)
+      : Promise.resolve({ data: null })
+  ]);
   // These props are serialized into the page HTML, so tokens must never be part of them.
-  // Pages cached at the CDN are rendered without a user; the browser fills it in from the cookie.
+  // CDN cached pages are rendered without a user; the browser fills it in from the cookie.
   const { accessToken, refreshToken, ...publicUser } = fullUser;
-  const user =
-    appContext.ctx.req && CDN_CACHED_ROUTES.includes(appContext.router.pathname) ? {} : publicUser;
+  const user = isCdnCached ? {} : publicUser;
 
   return {
     pageProps,
@@ -216,7 +237,8 @@ MainApp.getInitialProps = async (appContext: AppContext) => {
     domain,
     user,
     languageId,
-    announcement
+    announcement,
+    nameMatchingFile
   };
 };
 

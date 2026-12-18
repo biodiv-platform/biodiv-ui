@@ -17,6 +17,10 @@
   "add": "hametraka",
   "add_trait": "Ampio trait",
   "and": "SY",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "hanafoana",
   "clear": "Mazava",
   "close": "AKAIKY",

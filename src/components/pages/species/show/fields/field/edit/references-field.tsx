@@ -18,8 +18,8 @@ export default function ReferencesField({ name, label }) {
         <div data-key={reference.id} key={index}>
           <TextBoxField name={`${name}.${index}.id`} hidden={true} label="id" />
           <HStack gap={4} mb={4}>
-            <TextBoxField name={`${name}.${index}.title`} showLabel={false} label="Title" mb={0} />
-            <TextBoxField name={`${name}.${index}.url`} showLabel={false} label="URL" mb={0} />
+            <TextBoxField name={`${name}.${index}.title`} showLabel={true} label="Title" mb={0} />
+            <TextBoxField name={`${name}.${index}.url`} showLabel={true} label="URL" mb={0} />
             <Button variant="outline" colorPalette="red" minW="7rem" onClick={() => remove(index)}>
               <DeleteIcon />
               {t("common:delete")}

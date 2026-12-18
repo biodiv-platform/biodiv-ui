@@ -12,12 +12,12 @@ export default function CommonReferencesField({ name, label, isCommonRefAdd }) {
   const { t } = useTranslation();
   const { fields, append, remove } = useFieldArray({ name });
 
-  // Add an empty reference when the component mounts if there are no fields
+  const fieldCount = fields.length;
   useEffect(() => {
-    if (fields.length === 0) {
+    if (fieldCount === 0) {
       append({ title: "", url: "" });
     }
-  }, []);
+  }, [fieldCount, append]);
 
   return (
     <Box mb={4}>
@@ -36,13 +36,13 @@ export default function CommonReferencesField({ name, label, isCommonRefAdd }) {
           <VStack gap={4} align="start">
             <TextBoxField
               name={`${name}.${index}.title`}
-              showLabel={false}
+              showLabel={true}
               label="Text"
               mb={0}
               multiline={true}
               isRequired={true}
             />
-            <TextBoxField name={`${name}.${index}.url`} showLabel={false} label="URL" mb={0} />
+            <TextBoxField name={`${name}.${index}.url`} showLabel={true} label="URL" mb={0} />
             {isCommonRefAdd && fields.length > 1 && (
               <Button
                 variant="outline"

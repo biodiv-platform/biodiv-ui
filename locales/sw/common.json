@@ -17,6 +17,10 @@
   "add": "Ongeza",
   "add_trait": "Ongeza tabia",
   "and": "Na",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "Futa",
   "clear": "Futa",
   "close": "Karibu",

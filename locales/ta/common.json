@@ -17,6 +17,10 @@
   "add": "சேர்",
   "add_trait": "பண்பைச் சேர்க்கவும்",
   "and": "மற்றும்",
+  "announcement": {
+    "download": "Download",
+    "name_matching_ready": "Your name matching file <b>{{fileName}}</b> is ready."
+  },
   "cancel": "ரத்துசெய்",
   "clear": "அகற்று",
   "close": "மூடு",

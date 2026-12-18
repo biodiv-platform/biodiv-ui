@@ -1,35 +1,76 @@
-import { Box, Button, CloseButton, Flex } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Flex, Link } from "@chakra-ui/react";
 import SITE_CONFIG from "@configs/site-config";
-import { useEffect, useRef, useState } from "react";
-import { LuBell, LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { ENDPOINT } from "@static/constants";
+import Trans from "next-translate/Trans";
+import useTranslation from "next-translate/useTranslation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LuBell, LuChevronLeft, LuChevronRight, LuDownload } from "react-icons/lu";
 
 import useGlobalState from "@/hooks/use-global-state";
 import { AnnouncementType } from "@/interfaces/utility";
+import { getMatchedFileName } from "@/utils/name-matching";
 import { getInjectableHTML } from "@/utils/text";
 
+const NAME_MATCHING_ID = -1;
+
+type AnnouncementItem = AnnouncementType & { fileName?: string; fileUrl?: string };
+
+// The name-matching item always has the same id, so it is tracked by its file: closing one
+// file's notification must not hide the next file's.
+const getDismissKey = (item: AnnouncementItem) => item.fileUrl ?? item.id;
+
+const buildNameMatchingItem = (nameMatchingFile): AnnouncementItem | null => {
+  if (!nameMatchingFile?.filePath) return null;
+
+  return {
+    id: NAME_MATCHING_ID,
+    bgColor: "#C6F6D5",
+    color: "#22543D",
+    translations: {},
+    fileName: nameMatchingFile.fileName,
+    fileUrl: `${ENDPOINT.RAW}${nameMatchingFile.filePath}`
+  };
+};
+
 export default function Announcement() {
-  const { open, setOpen, announcement, languageId } = useGlobalState();
+  const { open, setOpen, announcement, nameMatchingFile, languageId } = useGlobalState();
+  const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  // Initialize synchronously from SSR announcement so the banner renders in initial HTML without CLS
-  const [filteredAnnouncements, setFilteredAnnouncements] = useState<AnnouncementType[]>(() =>
-    open && Array.isArray(announcement) ? announcement : []
-  );
+  const [dismissedKeys, setDismissedKeys] = useState<Array<string | number>>([]);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const CYCLE_SPEED = 5000;
 
-  // Sync filtered announcements when announcement prop or open state changes
-  useEffect(() => {
-    if (Array.isArray(announcement) && open == true) {
-      setFilteredAnnouncements((prev) => (prev === announcement ? prev : announcement));
-      setCurrentIndex(0);
-    }
-  }, [announcement, open]);
+  const allAnnouncements = useMemo<AnnouncementItem[]>(() => {
+    const nameMatchingItem = buildNameMatchingItem(nameMatchingFile);
+    const announcements = Array.isArray(announcement) ? announcement : [];
+    return nameMatchingItem ? [nameMatchingItem, ...announcements] : announcements;
+  }, [announcement, nameMatchingFile]);
 
-  // Auto-rotation effect
+  const [prevAllAnnouncements, setPrevAllAnnouncements] = useState(allAnnouncements);
+  if (prevAllAnnouncements !== allAnnouncements) {
+    setPrevAllAnnouncements(allAnnouncements);
+    setCurrentIndex(0);
+  }
+
+  // Reopened from "My notifications": show everything again. When a new name-matching file
+  // reopens the banner there is something left to show, so earlier ones stay closed.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (open && allAnnouncements.every((item) => dismissedKeys.includes(getDismissKey(item)))) {
+      setDismissedKeys([]);
+    }
+  }
+
+  const filteredAnnouncements = useMemo(
+    () => allAnnouncements.filter((item) => !dismissedKeys.includes(getDismissKey(item))),
+    [allAnnouncements, dismissedKeys]
+  );
+
   useEffect(() => {
-    if (open && filteredAnnouncements && filteredAnnouncements.length > 1 && !isPaused) {
+    if (open && filteredAnnouncements.length > 1 && !isPaused) {
       intervalRef.current = setInterval(() => {
         setCurrentIndex((prev) => (prev + 1) % filteredAnnouncements.length);
       }, CYCLE_SPEED);
@@ -54,24 +95,21 @@ export default function Announcement() {
   };
 
   const handleCloseCurrent = () => {
-    if (filteredAnnouncements.length === 1) {
-      // If this is the last announcement, close the entire banner
-      setOpen(false);
-    } else {
-      // Remove current announcement from the filtered list
-      const newAnnouncements = filteredAnnouncements.filter((_, index) => index !== currentIndex);
-      setFilteredAnnouncements(newAnnouncements);
-      // Adjust current index if needed
-      if (currentIndex >= newAnnouncements.length) {
-        setCurrentIndex(newAnnouncements.length - 1);
-      }
+    const remainingCount = filteredAnnouncements.length - 1;
+    const dismissKey = getDismissKey(filteredAnnouncements[currentIndex]);
+    setDismissedKeys((prev) => [...prev, dismissKey]);
+    // If this is the last announcement, close the entire banner
+    if (remainingCount === 0) setOpen(false);
+    // Adjust current index if needed
+    if (currentIndex >= remainingCount) {
+      setCurrentIndex(Math.max(remainingCount - 1, 0));
     }
   };
 
   const handleMouseEnter = () => setIsPaused(true);
   const handleMouseLeave = () => setIsPaused(false);
 
-  if (!open || !filteredAnnouncements || filteredAnnouncements.length === 0) {
+  if (!open || filteredAnnouncements.length === 0) {
     return null;
   }
 
@@ -107,19 +145,49 @@ export default function Announcement() {
           <Box flexShrink={0}>
             <LuBell color={currentAnnouncement.color} size={18} />
           </Box>
-          <Box
-            fontSize="sm"
-            fontWeight="medium"
-            color={currentAnnouncement.color}
-            minW={0}
-            overflowWrap="anywhere"
-            dangerouslySetInnerHTML={{
-              __html: getInjectableHTML(
-                currentAnnouncement.translations[languageId] ||
-                  currentAnnouncement.translations[SITE_CONFIG.LANG.DEFAULT_ID]
-              )
-            }}
-          />
+          {currentAnnouncement.id === NAME_MATCHING_ID ? (
+            <Flex
+              fontSize="sm"
+              fontWeight="medium"
+              color={currentAnnouncement.color}
+              align="center"
+              gap={2}
+              wrap="wrap"
+              minW={0}
+              overflowWrap="anywhere"
+            >
+              <span>
+                <Trans
+                  i18nKey="common:announcement.name_matching_ready"
+                  components={{ b: <b /> }}
+                  values={{ fileName: currentAnnouncement.fileName }}
+                />
+              </span>
+              <Link
+                href={currentAnnouncement.fileUrl}
+                color={currentAnnouncement.color}
+                textDecoration="underline"
+                fontWeight="bold"
+                download={getMatchedFileName(currentAnnouncement.fileName)}
+              >
+                <LuDownload /> {t("common:announcement.download")}
+              </Link>
+            </Flex>
+          ) : (
+            <Box
+              fontSize="sm"
+              fontWeight="medium"
+              color={currentAnnouncement.color}
+              minW={0}
+              overflowWrap="anywhere"
+              dangerouslySetInnerHTML={{
+                __html: getInjectableHTML(
+                  currentAnnouncement.translations[languageId] ||
+                    currentAnnouncement.translations[SITE_CONFIG.LANG.DEFAULT_ID]
+                )
+              }}
+            />
+          )}
         </Flex>
 
         {filteredAnnouncements.length > 1 && (

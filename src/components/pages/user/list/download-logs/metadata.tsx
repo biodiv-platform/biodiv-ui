@@ -93,12 +93,24 @@ export const downloadLogsRow = (data, downloadLabel, unknown) => {
           }
         };
 
-      default:
+      case "type":
         return {
           Header: stripSpecialCharacters(item),
           accessor: item,
           Cell: ({ value }) => (
             <Text key={value} fontStyle="italic">
+              {stripTags(value)}
+            </Text>
+          )
+        };
+
+      default:
+        return {
+          Header: stripSpecialCharacters(item),
+          accessor: item,
+          style: { whiteSpace: "normal" },
+          Cell: ({ value }) => (
+            <Text key={value} fontStyle="italic" minW="8rem" maxW="24rem" wordBreak="break-word">
               {stripTags(value)}
             </Text>
           )
