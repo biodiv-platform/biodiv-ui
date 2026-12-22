@@ -7,6 +7,19 @@ import useTranslation from "next-translate/useTranslation";
 import LinkTag from "../../common/link-tag";
 import ACTIVITY_TYPE from "./activity-types";
 import CommentRender from "./comment-render";
+const taxonActivityLines = (description: string): string[] => {
+  const lines = description
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const hasName = lines.length > 1 || !description.includes("-->");
+  return lines.map((line, index) =>
+    (index === 0 && hasName
+      ? line.replace(/^Taxon [a-z ]+?\s*:\s*/, "Name : ")
+      : line.replace(/^([^:]+?)\s*:\s*/, "$1 : ")
+    ).replace(/\s*-->\s*/, " → ")
+  );
+};
 
 const ContentBox = ({ activity }: { activity: ShowActivityIbp }) => {
   const { t } = useTranslation();
@@ -73,21 +86,20 @@ const ContentBox = ({ activity }: { activity: ShowActivityIbp }) => {
     case ACTIVITY_TYPE.RATED_MEDIA_RESOURCE:
       return <></>;
 
-    case ACTIVITY_TYPE.TAXON_NAME_UPDATED:
-      return <CommentRender html={activity?.activityIbp?.activityDescription} />;
-
+    case ACTIVITY_TYPE.TAXON_CREATED:
     case ACTIVITY_TYPE.TAXON_UPDATED:
-      const changeLines = (activity?.activityIbp?.activityDescription || "")
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
+    case ACTIVITY_TYPE.TAXON_NAME_UPDATED:
+    case ACTIVITY_TYPE.TAXON_HIERARCHY_EDITED:
+    case ACTIVITY_TYPE.TAXON_POSITION_UPDATED:
+    case ACTIVITY_TYPE.TAXON_RANK_UPDATED:
+    case ACTIVITY_TYPE.TAXON_STATUS_UPDATED:
+      const taxonDesc = activity?.activityIbp?.activityDescription || "";
+      if (/<br\s*\/?>/i.test(taxonDesc)) return <CommentRender html={taxonDesc} />;
       return (
         <Box>
-          {changeLines.map((line, index) => (
+          {taxonActivityLines(taxonDesc).map((line, index) => (
             <Text key={index} as="p" lineHeight="tall">
-              {index === 0
-                ? line.replace(/^Taxon updated\s*:\s*/, "Name : ")
-                : line.replace(/^([^:]+):\s*/, "$1 : ").replace(/\s*-->\s*/, " → ")}
+              {line}
             </Text>
           ))}
         </Box>

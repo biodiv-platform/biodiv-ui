@@ -42,7 +42,7 @@
       },
       "id": {
         "desc": "Nambari ya ID ya jina kwenye database ya mechi.",
-        "title": "ID"
+        "title": "Kitambulisho cha chanzo cha jina"
       },
       "name": {
         "desc": "Inaonyesha jina la maneno yaani. Jina kamili na mwandishi na mwaka ikiwa inajulikana.",
@@ -73,7 +73,7 @@
       "title": "Sifa",
       "via": {
         "desc": "Inaonyesha chanzo cha awali ambacho data ilikuwa imefungwa kwenye database ya mechi.",
-        "title": "VIA."
+        "title": "kupitia chanzo cha data"
       }
     },
     "common_names": "Majina ya kawaida",

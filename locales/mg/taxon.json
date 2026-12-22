@@ -42,7 +42,7 @@
       },
       "id": {
         "desc": "Ny isan'ny ID amin'ny anarana amin'ny angona lalao.",
-        "title": "ID"
+        "title": "ID loharano anarana"
       },
       "name": {
         "desc": "Mampiseho ny anarana veratim ie. Ny anarana feno miaraka amin'ny mpanoratra sy ny taona raha fantatra.",
@@ -73,7 +73,7 @@
       "title": "toetra",
       "via": {
         "desc": "Mampiseho ny loharanom-baovao tany am-boalohany izay nampidirina tao amin'ny angon-drakitra lalao.",
-        "title": "tamin'ny alalan'ny"
+        "title": "amin'ny alàlan'ny loharanom-baovao"
       }
     },
     "common_names": "Anarana iombonana",

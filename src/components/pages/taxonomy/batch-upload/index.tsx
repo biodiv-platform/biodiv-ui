@@ -241,7 +241,7 @@ function getHierarchyUpdates(rows: UploadRow[]): HierarchyUpdate[] {
       const nodes = parseHierarchy(hier);
       return {
         id,
-        action: r.action,
+        action: "UPDATE",
         target: nodes[nodes.length - 1],
         parents: nodes.slice(0, -1)
       };
@@ -1247,6 +1247,7 @@ export default function TaxonomyBatchUploadComponent() {
   // back from the server without an id, so the index is the only unique key.
   const [excludedRows, setExcludedRows] = useState<Set<number>>(new Set());
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [errorsOnly, setErrorsOnly] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [selectAll, setSelectAll] = useState<boolean>(false);
 
@@ -1302,6 +1303,16 @@ export default function TaxonomyBatchUploadComponent() {
       )
     );
   }, []);
+
+  // Rows shown in the list. `index` stays the row's position in uploadResult, which the
+  // toggles and the payload rely on.
+  const shownRows = useMemo(
+    () =>
+      uploadResult
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => !errorsOnly || item.action === "ERROR"),
+    [uploadResult, errorsOnly]
+  );
 
   // Totals by action, shown above the list
   const actionCounts = useMemo(() => {
@@ -1415,6 +1426,7 @@ export default function TaxonomyBatchUploadComponent() {
         const { success, data, error } = await axUploadBatchFile(formData);
         if (success) {
           setUploadResult(Array.isArray(data) ? data : []);
+          setErrorsOnly(false);
           setVisibleCount(PAGE_SIZE);
           setSelectAll(false);
           setExcludedRows(new Set());
@@ -1702,6 +1714,20 @@ export default function TaxonomyBatchUploadComponent() {
                   {actionCounts.ERROR > 0 && (
                     <Badge colorPalette="red">{actionCounts.ERROR} error</Badge>
                   )}
+                  {actionCounts.ERROR > 0 && (
+                    <Button
+                      variant={errorsOnly ? "solid" : "outline"}
+                      size="xs"
+                      colorPalette="red"
+                      aria-pressed={errorsOnly}
+                      onClick={() => {
+                        setErrorsOnly((prev) => !prev);
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                    >
+                      {errorsOnly ? "Show all names" : "Show only errors"}
+                    </Button>
+                  )}
                 </HStack>
                 <Button variant="outline" size="xs" onClick={() => setCurrentStep(1)}>
                   {t("taxon:batch_upload.upload_another", {}, { default: "Upload another file" })}
@@ -1730,7 +1756,7 @@ export default function TaxonomyBatchUploadComponent() {
               </HStack>
               <ColorLegend />
               <VStack align="stretch" gap={3}>
-                {uploadResult.slice(0, visibleCount).map((item, index) => (
+                {shownRows.slice(0, visibleCount).map(({ item, index }) => (
                   <BatchRow
                     key={index}
                     item={item}
@@ -1741,13 +1767,15 @@ export default function TaxonomyBatchUploadComponent() {
                   />
                 ))}
               </VStack>
-              {uploadResult.length > visibleCount && (
+              {shownRows.length > visibleCount && (
                 <Box textAlign="center" mt={4}>
                   <Text fontSize="sm" color="gray.600" mb={2}>
-                    {`Showing ${visibleCount} of ${uploadResult.length}. Names not shown are submitted too.`}
+                    {errorsOnly
+                      ? `Showing ${visibleCount} of ${shownRows.length} errors`
+                      : `Showing ${visibleCount} of ${shownRows.length}. Names not shown are submitted too.`}
                   </Text>
                   <Button variant="outline" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
-                    {`Show ${Math.min(PAGE_SIZE, uploadResult.length - visibleCount)} more`}
+                    {`Show ${Math.min(PAGE_SIZE, shownRows.length - visibleCount)} more`}
                   </Button>
                 </Box>
               )}

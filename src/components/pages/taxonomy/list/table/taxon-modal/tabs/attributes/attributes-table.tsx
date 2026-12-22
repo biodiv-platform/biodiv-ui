@@ -1,4 +1,6 @@
 import { Box, Heading, SimpleGrid, Spinner, Table } from "@chakra-ui/react";
+import BlueLink from "@components/@core/blue-link";
+import { useLocalRouter } from "@components/@core/local-link";
 import useTaxonFilter from "@components/pages/taxonomy/list/use-taxon";
 import { getInjectableHTML } from "@utils/text";
 import useTranslation from "next-translate/useTranslation";
@@ -10,6 +12,7 @@ import { SpeciesPageLink } from "../../species";
 export function TaxonAttributesTable() {
   const { modalTaxon, showTaxon } = useTaxonFilter();
   const { t } = useTranslation();
+  const { link } = useLocalRouter();
 
   return modalTaxon ? (
     <SimpleGrid columns={{ base: 1, md: 3 }} gap={6}>
@@ -79,12 +82,6 @@ export function TaxonAttributesTable() {
                 </Table.Row>
               )}
               <Table.Row>
-                <Table.Cell title={t("taxon:modal.attributes.source.desc")}>
-                  {t("taxon:modal.attributes.source.title")}
-                </Table.Cell>
-                <Table.Cell wordBreak="break-word">{modalTaxon?.uploaderId}</Table.Cell>
-              </Table.Row>
-              <Table.Row>
                 <Table.Cell title={t("taxon:modal.attributes.via.desc")}>
                   {t("taxon:modal.attributes.via.title")}
                 </Table.Cell>
@@ -94,7 +91,7 @@ export function TaxonAttributesTable() {
                 <Table.Cell title={t("taxon:modal.attributes.id.desc")}>
                   {t("taxon:modal.attributes.id.title")}
                 </Table.Cell>
-                <Table.Cell wordBreak="break-word">{modalTaxon?.matchId}</Table.Cell>
+                <Table.Cell wordBreak="break-word">{modalTaxon?.nameSourceId}</Table.Cell>
               </Table.Row>
               <Table.Row>
                 <Table.Cell title={t("taxon:modal.attributes.position.desc")}>
@@ -125,7 +122,18 @@ export function TaxonAttributesTable() {
                       hyphens: "auto"
                     }}
                   >
-                    {rank.name}
+                    {rank.id ? (
+                      <BlueLink
+                        href={link("/taxonomy/list", true, {
+                          showTaxon: rank.id,
+                          taxonId: rank.id
+                        })}
+                      >
+                        {rank.name}
+                      </BlueLink>
+                    ) : (
+                      rank.name
+                    )}
                   </Table.Cell>
                 </Table.Row>
               ))}
