@@ -28,6 +28,8 @@ interface OccurrenceGridOptions {
   gbifFilter?: GBIFGridFilter;
   /** a user group's area (GeoJSON): outlined over the grid, which is dimmed outside it */
   area?: object;
+  /** false: IBP observations only, without the GBIF and combined layers. Default true */
+  withGbif?: boolean;
 }
 
 /**
@@ -115,14 +117,15 @@ const sumCells = (cells: Record<string, OccurrenceCell>, present: string[]) =>
  *
  * @param taxonId IBP taxon whose records are shown; all records when undefined
  * @param fetchIbpGridData fetcher for the IBP observation grid ({geohash: count})
- * @param options GBIF records of a user group: see OccurrenceGridOptions
+ * @param options GBIF records of a user group, or none: see OccurrenceGridOptions
  */
 export default function useOccurrenceGrid(
   taxonId,
   fetchIbpGridData,
-  { gbifFilter, area }: OccurrenceGridOptions = {}
+  { gbifFilter, area, withGbif = true }: OccurrenceGridOptions = {}
 ) {
-  const [source, setSource] = useState<OccurrenceSource>("all");
+  const [pickedSource, setSource] = useState<OccurrenceSource>("all");
+  const source = withGbif ? pickedSource : "ibp";
   const [totals, setTotals] = useState<Partial<Record<OccurrenceSource, OccurrenceTotals>>>({});
 
   // naksha keeps the layers it was first given, so they are built once per taxon and group
@@ -150,7 +153,10 @@ export default function useOccurrenceGrid(
       return cells;
     };
 
-    const sourceLayers = OCCURRENCE_SOURCES.map(({ value, label }) => ({
+    const sources = withGbif
+      ? OCCURRENCE_SOURCES
+      : OCCURRENCE_SOURCES.filter(({ value }) => value === "ibp");
+    const sourceLayers = sources.map(({ value, label }) => ({
       id: getOccurrenceLayerId(value),
       title: `${label} Occurrences`,
       source: {
@@ -168,7 +174,7 @@ export default function useOccurrenceGrid(
       data: LAYER_DATA
     }));
     return area ? [...sourceLayers, ...getAreaLayers(area)] : sourceLayers;
-  }, [taxonId, gbifFilter, area]);
+  }, [taxonId, gbifFilter, area, withGbif]);
 
   // naksha draws the first selected layer on top, so the border and the mask go over the grid;
   // they are not interactive, so the grid still has the popups

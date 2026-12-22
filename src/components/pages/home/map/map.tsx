@@ -53,8 +53,8 @@ const ZOOM = {
 const CENTER_LATITUDE = 20.9;
 
 /**
- * @param showGbifOccurrences on a group's portal, whether GBIF occurrences can replace the
- * observations layer (the group's homepage setting); the main portal always shows them
+ * @param showGbifOccurrences on a group's portal, whether GBIF occurrences are shown with its
+ * observations (the group's homepage setting); the main portal always shows them
  */
 export default function Map({ showGbifOccurrences = true }: { showGbifOccurrences?: boolean }) {
   /**
@@ -83,21 +83,22 @@ export default function Map({ showGbifOccurrences = true }: { showGbifOccurrence
     return data;
   };
 
-  // GBIF records take the place of the observations layer: all of them on the main portal, and
-  // on a group's portal those in its taxonomic rules, with its area drawn, when GBIF records can
-  // follow all its rules (see useGroupGBIFRules) and the group has not turned them off
+  // the observations layer becomes the occurrence grid, with GBIF records: all of them on the
+  // main portal, and on a group's portal those in its taxonomic rules, with its area drawn, when
+  // GBIF records can follow all its rules (see useGroupGBIFRules) and the group has not turned
+  // them off; otherwise the grid has the group's observations only
   const groupGBIF = useGroupGBIFRules(showGbifOccurrences ? userGroupId : undefined);
   const homepage = groupGBIF.rules?.homepage;
   const gbifFilter = useMemo(
     () => (homepage?.taxa ? { taxa: homepage.taxa } : undefined),
     [homepage]
   );
-  const withSources =
-    geoserverLayers.includes(OBSERVATIONS_LAYER_ID) &&
-    (!userGroupId || (showGbifOccurrences && !!homepage));
+  const withGbif = !userGroupId || (showGbifOccurrences && !!homepage);
+  const withSources = geoserverLayers.includes(OBSERVATIONS_LAYER_ID);
   const occurrenceGrid = useOccurrenceGrid(undefined, fetchGridData, {
     gbifFilter,
-    area: groupGBIF.rules?.area
+    area: withGbif ? groupGBIF.rules?.area : undefined,
+    withGbif
   });
   const occurrenceMapStyles = useOccurrenceMapStyles(withSources);
 
@@ -137,7 +138,9 @@ export default function Map({ showGbifOccurrences = true }: { showGbifOccurrence
   if (withSources) {
     return (
       <Box position="relative" h="100%" ref={measureMap}>
-        <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
+        {withGbif && (
+          <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
+        )}
         <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
         <DensityLegend withArea={occurrenceGrid.withArea} />
         {/* naksha keeps the view it was first given, so a group's map waits for the map's size */}
