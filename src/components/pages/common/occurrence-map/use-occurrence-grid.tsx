@@ -126,6 +126,11 @@ export default function useOccurrenceGrid(
 ) {
   const [pickedSource, setSource] = useState<OccurrenceSource>("all");
   const source = withGbif ? pickedSource : "ibp";
+  const sources = useMemo(
+    () =>
+      withGbif ? OCCURRENCE_SOURCES : OCCURRENCE_SOURCES.filter(({ value }) => value === "ibp"),
+    [withGbif]
+  );
   const [totals, setTotals] = useState<Partial<Record<OccurrenceSource, OccurrenceTotals>>>({});
 
   // naksha keeps the layers it was first given, so they are built once per taxon and group
@@ -153,9 +158,6 @@ export default function useOccurrenceGrid(
       return cells;
     };
 
-    const sources = withGbif
-      ? OCCURRENCE_SOURCES
-      : OCCURRENCE_SOURCES.filter(({ value }) => value === "ibp");
     const sourceLayers = sources.map(({ value, label }) => ({
       id: getOccurrenceLayerId(value),
       title: `${label} Occurrences`,
@@ -174,7 +176,7 @@ export default function useOccurrenceGrid(
       data: LAYER_DATA
     }));
     return area ? [...sourceLayers, ...getAreaLayers(area)] : sourceLayers;
-  }, [taxonId, gbifFilter, area, withGbif]);
+  }, [taxonId, gbifFilter, area, sources]);
 
   // naksha draws the first selected layer on top, so the border and the mask go over the grid;
   // they are not interactive, so the grid still has the popups
@@ -182,6 +184,8 @@ export default function useOccurrenceGrid(
   return {
     source,
     setSource,
+    /** the sources there are layers for, to pick from */
+    sources,
     totals: totals[source],
     layers,
     selectedLayers: withArea

@@ -138,9 +138,11 @@ export default function Map({ showGbifOccurrences = true }: { showGbifOccurrence
   if (withSources) {
     return (
       <Box position="relative" h="100%" ref={measureMap}>
-        {withGbif && (
-          <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
-        )}
+        <OccurrenceSourceMenu
+          value={occurrenceGrid.source}
+          onChange={occurrenceGrid.setSource}
+          sources={occurrenceGrid.sources}
+        />
         <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
         <DensityLegend withArea={occurrenceGrid.withArea} />
         {/* naksha keeps the view it was first given, so a group's map waits for the map's size */}

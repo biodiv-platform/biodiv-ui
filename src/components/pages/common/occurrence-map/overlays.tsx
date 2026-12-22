@@ -25,6 +25,8 @@ const PANEL_PROPS = {
 interface OccurrenceSourceMenuProps {
   value: OccurrenceSource;
   onChange: (value: OccurrenceSource) => void;
+  /** the sources to pick from; all of them by default */
+  sources?: typeof OCCURRENCE_SOURCES;
   /** distance from the map's top and left edges, to make room for other map buttons */
   top?: string | number;
   left?: string | number;
@@ -34,10 +36,11 @@ interface OccurrenceSourceMenuProps {
 export function OccurrenceSourceMenu({
   value,
   onChange,
+  sources = OCCURRENCE_SOURCES,
   top = 2,
   left = 2
 }: OccurrenceSourceMenuProps) {
-  const selected = OCCURRENCE_SOURCES.find((s) => s.value === value);
+  const selected = sources.find((s) => s.value === value);
 
   return (
     <Box position="absolute" top={top} left={left} zIndex={1} data-capture-ignore="true">
@@ -54,7 +57,7 @@ export function OccurrenceSourceMenu({
             value={value}
             onValueChange={(e) => onChange(e.value as OccurrenceSource)}
           >
-            {OCCURRENCE_SOURCES.map(({ value, label, color }) => (
+            {sources.map(({ value, label, color }) => (
               <Menu.RadioItem key={value} value={value}>
                 <Box boxSize={2} borderRadius="full" bg={color} />
                 <Menu.ItemText flex={1}>{label}</Menu.ItemText>
