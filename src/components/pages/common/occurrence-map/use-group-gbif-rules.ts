@@ -17,9 +17,10 @@ export interface GroupGBIFRules {
   /**
    * GBIF records the group's homepage map shows: those in its taxonomic rules (taxa), or all of
    * them when it has only a spatial rule, whose area is drawn on the map rather than filtering
-   * the records. null when GBIF records can't follow its rules: a group with a user, date or
-   * trait rule, a taxonomic rule at a rank GBIF has no column for (e.g. subfamily) or no rule at
-   * all keeps its IBP-only map rather than showing GBIF records it doesn't take
+   * the records, or no rule at all, as on the main portal. null when GBIF records can't follow
+   * its rules: a group with a user, date or trait rule, or a taxonomic rule at a rank GBIF has
+   * no column for (e.g. subfamily), keeps its IBP-only map rather than showing GBIF records it
+   * doesn't take
    */
   homepage: { taxa?: GBIFTaxon[] } | null;
 }
@@ -49,7 +50,6 @@ const toArea = (spatialRules: { spatialData?: string; isEnabled?: boolean }[] = 
 
 /** The GBIF records of a group's homepage map, or null (see GroupGBIFRules.homepage) */
 const toHomepage = async (rules, area?: object): Promise<{ taxa?: GBIFTaxon[] } | null> => {
-  if (!rules.hasTaxonomicRule && !rules.hasSpatialRule) return null;
   if (
     rules.hasUserRule ||
     rules.hasCreatedOnDateRule ||

@@ -94,6 +94,7 @@
       "show_image_upload": "Afficher le téléchargeur d'image",
       "title": "Galerie principale"
     },
+    "gbif_occurrences": "Occurrences du GBIF sur la carte",
     "hint": "Affonter ou désactiver les composants de la page d'accueil tels que les descriptions, les statistiques de contenu, etc.",
     "mini_gallery_setup": {
       "active_label": "Activé",

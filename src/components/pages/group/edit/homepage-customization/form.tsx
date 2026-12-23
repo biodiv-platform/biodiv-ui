@@ -33,6 +33,7 @@ export default function HomePageCustomizationForm({
     showRecentObservation,
     showGridMap,
     showPartners,
+    showGbifOccurrences,
     gallerySlider,
     description
   } = homePageDetails;
@@ -47,6 +48,7 @@ export default function HomePageCustomizationForm({
         showRecentObservation: Yup.boolean(),
         showGridMap: Yup.boolean(),
         showPartners: Yup.boolean(),
+        showGbifOccurrences: Yup.boolean(),
         description: Yup.string()
       })
     ),
@@ -57,6 +59,8 @@ export default function HomePageCustomizationForm({
       showGridMap,
       showPartners,
       showDesc,
+      // on unless turned off, as for groups saved before the toggle existed
+      showGbifOccurrences: showGbifOccurrences !== false,
       gallerySlider,
       description
     }
@@ -123,6 +127,10 @@ export default function HomePageCustomizationForm({
               <SwitchField
                 name="showGridMap"
                 label={t("group:homepage_customization.observation_map")}
+              />
+              <SwitchField
+                name="showGbifOccurrences"
+                label={t("group:homepage_customization.gbif_occurrences")}
               />
               <SwitchField name="showDesc" label={t("group:homepage_customization.show_desc")} />
             </Box>

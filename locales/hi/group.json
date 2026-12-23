@@ -94,6 +94,7 @@
       "show_image_upload": "छवि अपलोडर दिखाएं",
       "title": "मुख्य गैलरी"
     },
+    "gbif_occurrences": "मानचित्र पर GBIF घटनाएँ",
     "hint": "होमपेज घटकों जैसे विवरण, सामग्री आँकड़े, आदि पर स्विच करें या बंद करें।",
     "mini_gallery_setup": {
       "active_label": "सक्रिय",

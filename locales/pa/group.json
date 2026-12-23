@@ -94,6 +94,7 @@
       "show_image_upload": "ਚਿੱਤਰ ਅਪਲੋਡਰ ਦਿਖਾਓ",
       "title": "ਮੁੱਖ ਗੈਲਰੀ"
     },
+    "gbif_occurrences": "ਨਕਸ਼ੇ 'ਤੇ GBIF ਘਟਨਾਵਾਂ",
     "hint": "ਹੋਮਪੇਜ ਕੰਪੋਨੈਂਟਸ ਜਿਵੇਂ ਵੇਰਵੇ, ਸਮਗਰੀ ਦੇ ਅੰਕੜੇ, ਆਦਿ ਨੂੰ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ.",
     "mini_gallery_setup": {
       "active_label": "ਸਮਰਥਿਤ",
