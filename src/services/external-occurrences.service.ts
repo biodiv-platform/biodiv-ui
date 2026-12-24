@@ -49,6 +49,12 @@ export interface GBIFTaxon {
 }
 
 /** Which GBIF occurrences to count; all the given parts have to match */
+/** Days an occurrence's event date can fall in (yyyy-MM-dd, both included); a missing end is open */
+export interface GBIFDateRange {
+  from?: string;
+  to?: string;
+}
+
 export interface GBIFGridFilter {
   /** IBP taxon the occurrences are matched to */
   taxonId?: number;
@@ -58,6 +64,8 @@ export interface GBIFGridFilter {
   area?: object;
   /** the occurrences outside `area` instead of inside */
   outsideArea?: boolean;
+  /** date ranges, any of which matches; occurrences without a full date never do */
+  dates?: GBIFDateRange[];
 }
 
 /**
