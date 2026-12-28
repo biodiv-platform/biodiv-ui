@@ -122,6 +122,8 @@ const filterTaxonRows = (
   }
 };
 
+const getHierarchyRank = (row: ResultRow): string => row[0].split("#")[2] ?? "";
+
 const filterByStatus = (rows: ResultRow[], statusFilter: string): ResultRow[] =>
   statusFilter === "All" ? rows : rows.filter(([, value]) => hasStatus(value, statusFilter));
 
@@ -154,6 +156,7 @@ export default function NameMatchingComponent({ ranks }) {
   const [activeTab, setActiveTab] = useState("names");
   const [filter, setFilter] = useState<string>("All");
   const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [rankFilter, setRankFilter] = useState<string>("All");
   const [rowActions, setRowActions] = useState<Record<string, MatchAction>>({});
   const [uploadStage, setUploadStage] = useState<"submit" | "processed">("submit");
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -244,9 +247,23 @@ export default function NameMatchingComponent({ ranks }) {
     [finalSynonymResult, synonymResult, filter, statusFilter]
   );
   const filteredCnames = useMemo(() => filterCnameRows(cnameResult, filter), [cnameResult, filter]);
+  // Ranks present in the Hierarchy tab, highest first
+  const hierRanks = useMemo(() => {
+    const present = new Set(finalHierResult.map(getHierarchyRank));
+    const known = [...ranks]
+      .sort((a, b) => (a.rankValue ?? 0) - (b.rankValue ?? 0))
+      .map((rank) => rank.name.toLowerCase());
+    const position = (rank: string) => known.indexOf(rank.toLowerCase());
+    return [...present].sort((a, b) => position(a) - position(b));
+  }, [finalHierResult, ranks]);
+  // A rank that isn't in the current file counts as "All ranks"
+  const activeRank = hierRanks.includes(rankFilter) ? rankFilter : "All";
   const filteredHier = useMemo(
-    () => filterByStatus(filterTaxonRows(finalHierResult, hierResult, filter), statusFilter),
-    [finalHierResult, hierResult, filter, statusFilter]
+    () =>
+      filterByStatus(filterTaxonRows(finalHierResult, hierResult, filter), statusFilter).filter(
+        (row) => activeRank === "All" || getHierarchyRank(row) === activeRank
+      ),
+    [finalHierResult, hierResult, filter, statusFilter, activeRank]
   );
 
   const updatableNames = useMemo(() => filteredNames.filter(canUpdate), [filteredNames, canUpdate]);
@@ -1043,6 +1060,22 @@ export default function NameMatchingComponent({ ranks }) {
                       {`Set all to Update (${updatableNames.length})`}
                     </Button>
                   )}
+                  {activeTab == "hierarchy" && (
+                    <NativeSelectRoot maxW="10rem">
+                      <NativeSelectField
+                        aria-label="Rank filter"
+                        value={activeRank}
+                        onChange={(e) => setRankFilter(e?.currentTarget?.value)}
+                      >
+                        <option value="All">{"All ranks"}</option>
+                        {hierRanks.map((rank) => (
+                          <option key={rank} value={rank}>
+                            {rank}
+                          </option>
+                        ))}
+                      </NativeSelectField>
+                    </NativeSelectRoot>
+                  )}
                   {activeTab != "common" && (
                     <NativeSelectRoot maxW="10rem">
                       <NativeSelectField
@@ -1123,7 +1156,7 @@ export default function NameMatchingComponent({ ranks }) {
                   </Tabs.Content>
                   <Tabs.Content value="hierarchy">
                     <NameTable
-                      key={`${filter}|${statusFilter}`}
+                      key={`${filter}|${statusFilter}|${activeRank}`}
                       finalResult={filteredHier}
                       selectedColumn={selectedColumn}
                       uploadResult={hierResult}

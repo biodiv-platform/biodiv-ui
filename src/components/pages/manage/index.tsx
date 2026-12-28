@@ -67,6 +67,7 @@ function AdminComponent() {
       title: t("header:menu_secondary.more.taxonomy"),
       items: [
         { href: "/taxonomy/name-matching", label: t("admin:links.name-macthing") },
+        { href: "/taxonomy/batch-upload", label: t("admin:links.taxonomy_batch_upload") },
         { href: "/taxonomy/create", label: t("admin:links.add_taxon") }
       ]
     },

@@ -42,7 +42,7 @@
       },
       "id": {
         "desc": "Le numéro d'identification du nom de la base de données des matchs.",
-        "title": "identifiant"
+        "title": "ID de la source du nom"
       },
       "name": {
         "desc": "Affiche le nom Verbatim IE. Le nom complet avec l'auteur et l'année si connu.",
@@ -73,7 +73,7 @@
       "title": "Les attributs",
       "via": {
         "desc": "Affiche la source d'origine à partir de laquelle les données proviennent dans la base de données des matchs.",
-        "title": "passant par"
+        "title": "via la source de données"
       }
     },
     "common_names": "Noms communs",

@@ -66,6 +66,7 @@
     "name-macthing": "Name Matching",
     "notification": "Send Push-Notification",
     "species_fields": "Species Fields",
+    "taxonomy_batch_upload": "Batch Upload",
     "update_observation_index": "Update Observation Index",
     "update_scientific_names": "Update Document Scientific Names"
   },

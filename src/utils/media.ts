@@ -131,7 +131,7 @@ export const getFallbackByMIME = (mime) => {
  * @return {*}  {string}
  */
 export const getDocumentPath = (resourceUrl): string => {
-  return getDocumentFilePath(resourceUrl);
+  return `/pdf-viewer/?file=${getDocumentFilePath(resourceUrl)}`;
 };
 
 export const getDocumentFilePath = (resourceUrl): string => {

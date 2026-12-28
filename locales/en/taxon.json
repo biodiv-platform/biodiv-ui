@@ -45,7 +45,7 @@
       },
       "id": {
         "desc": "The ID number of the name on the match database.",
-        "title": "ID"
+        "title": "Name source ID"
       },
       "name": {
         "desc": "Displays the verbatim name ie. the full name with author and year if known.",
@@ -76,7 +76,7 @@
       "title": "Attributes",
       "via": {
         "desc": "Displays the original source from which the data was sourced into the match database.",
-        "title": "via"
+        "title": "via datasource"
       }
     },
     "common_names": "Common Names",
