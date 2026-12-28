@@ -42,6 +42,50 @@ export const getAreaBBox = (area): BBox | undefined => {
   return [west, south, east, north];
 };
 
+/** Encoded polylines keep 5 decimals, about 1 m */
+const POLYLINE_FACTOR = 1e5;
+
+/** A whole number as encoded-polyline characters: 5 bits each, low bits first */
+const encodeNumber = (value: number) => {
+  let rest = value < 0 ? ~(value * 2) : value * 2;
+  let chars = "";
+  while (rest >= 0x20) {
+    chars += String.fromCharCode((0x20 | (rest & 0x1f)) + 63);
+    rest = Math.floor(rest / 32);
+  }
+  return chars + String.fromCharCode(rest + 63);
+};
+
+/**
+ * A ring ([[lon, lat], ...]) as an encoded polyline (Google's algorithm, latitude first): each
+ * point is the change from the one before, so most points take a few characters
+ */
+const encodeRing = (ring: number[][]) => {
+  let latitude = 0;
+  let longitude = 0;
+  return ring
+    .map(([lon, lat]) => {
+      const nextLatitude = Math.round(lat * POLYLINE_FACTOR);
+      const nextLongitude = Math.round(lon * POLYLINE_FACTOR);
+      const chars = encodeNumber(nextLatitude - latitude) + encodeNumber(nextLongitude - longitude);
+      latitude = nextLatitude;
+      longitude = nextLongitude;
+      return chars;
+    })
+    .join("");
+};
+
+/**
+ * The area's polygons as encoded polylines, for sending to the GBIF service: about a tenth of
+ * the GeoJSON's size (a 57,000-point state boundary is 2.1 MB of GeoJSON, 180 KB encoded)
+ *
+ * @returns an array of polygons, each its rings (outer first), or undefined when it has none
+ */
+export const encodeArea = (area): string[][] | undefined => {
+  const polygons = getAreaPolygons(area);
+  return polygons.length ? polygons.map((polygon) => polygon.map(encodeRing)) : undefined;
+};
+
 /** The whole Web Mercator world, as far north and south as the map goes */
 const WORLD_RING = [
   [-180, -85.06],

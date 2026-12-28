@@ -25,6 +25,8 @@ interface TemporalObservedOnProps {
   filter: any;
   /** adds GBIF occurrences and a Source (All / IBP / GBIF) dropdown; needs `filter.taxon` */
   showGBIF?: boolean;
+  /** GeoJSON (a user group's area): only the GBIF occurrences inside it are counted */
+  gbifArea?: object;
   /**
    * "card" (default) is a box with its own heading and horizontal bars. "section" is the bare
    * chart with month columns, for a page that gives it a heading; `description` goes beside
@@ -73,10 +75,10 @@ const formatInterval = (interval: string) =>
     .join(" – ");
 
 const TemporalObservedOn = forwardRef(
-  ({ filter, showGBIF, variant = "card", description }: TemporalObservedOnProps, ref) => {
+  ({ filter, showGBIF, gbifArea, variant = "card", description }: TemporalObservedOnProps, ref) => {
     const observedOn = useTemporalDistributionMonthObserved({ filter });
     const gbifTaxonId = showGBIF ? filter?.taxon : undefined;
-    const gbif = useGBIFMonthYear(gbifTaxonId);
+    const gbif = useGBIFMonthYear(gbifTaxonId, gbifArea);
     const { t } = useTranslation();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [source, setSource] = useState<OccurrenceSource>("all");
