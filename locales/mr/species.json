@@ -2,6 +2,18 @@
   "add_reference": "संदर्भ जोडा",
   "all_media": "सर्व माध्यम",
   "attributions": "गुणधर्म",
+  "batch_upload": {
+    "datatable_contributor": "योगदानकर्ता",
+    "datatable_description": "या अपलोडची नोंद डेटाटेबल म्हणून ठेवा, ज्यात भरलेल्या सर्व प्रजाती पृष्ठांची यादी असेल.",
+    "datatable_incomplete": "डेटाटेबलचा तपशील भरा, किंवा \"डेटाटेबल म्हणून जतन करा\" बंद करा",
+    "datatable_on": "चालू",
+    "datatable_optional": "पर्यायी",
+    "datatable_summary": "सारांश",
+    "datatable_taxonomic_coverage": "वर्गीकरण व्याप्ती",
+    "datatable_title": "शीर्षक",
+    "datatable_toggle": "डेटाटेबल म्हणून जतन करा",
+    "datatable_view": "डेटाटेबल पहा"
+  },
   "cache": "शो पेज कॅशे काढा",
   "common_name": {
     "delete": {

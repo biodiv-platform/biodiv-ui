@@ -2,6 +2,18 @@
   "add_reference": "Ongeza kumbukumbu.",
   "all_media": "Wote Vyombo vya habari.",
   "attributions": "Tabia",
+  "batch_upload": {
+    "datatable_contributor": "Mchangiaji",
+    "datatable_description": "Hifadhi kumbukumbu ya upakiaji huu kama jedwali la data linaloorodhesha kila ukurasa wa spishi uliojazwa.",
+    "datatable_incomplete": "Jaza maelezo ya jedwali la data, au zima \"Hifadhi kama jedwali la data\"",
+    "datatable_on": "Imewashwa",
+    "datatable_optional": "Hiari",
+    "datatable_summary": "Muhtasari",
+    "datatable_taxonomic_coverage": "Wigo wa taksonomia",
+    "datatable_title": "Kichwa",
+    "datatable_toggle": "Hifadhi kama jedwali la data",
+    "datatable_view": "Tazama jedwali la data"
+  },
   "cache": "Ondoa akiba ya ukurasa wa onyesho",
   "common_name": {
     "delete": {

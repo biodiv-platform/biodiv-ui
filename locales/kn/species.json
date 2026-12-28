@@ -2,6 +2,18 @@
   "add_reference": "ಉಲ್ಲೇಖವನ್ನು ಸೇರಿಸಿ",
   "all_media": "ಎಲ್ಲಾ ಮಾಧ್ಯಮಗಳು",
   "attributions": "ಗುಣಲಕ್ಷಣಗಳು",
+  "batch_upload": {
+    "datatable_contributor": "ಕೊಡುಗೆದಾರರು",
+    "datatable_description": "ಭರ್ತಿ ಮಾಡಿದ ಪ್ರತಿಯೊಂದು ಪ್ರಭೇದ ಪುಟವನ್ನು ಪಟ್ಟಿ ಮಾಡುವ ಡೇಟಾಟೇಬಲ್ ಆಗಿ ಈ ಅಪ್‌ಲೋಡ್‌ನ ದಾಖಲೆಯನ್ನು ಇರಿಸಿ.",
+    "datatable_incomplete": "ಡೇಟಾಟೇಬಲ್ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ, ಅಥವಾ \"ಡೇಟಾಟೇಬಲ್ ಆಗಿ ಉಳಿಸಿ\" ಅನ್ನು ಆಫ್ ಮಾಡಿ",
+    "datatable_on": "ಆನ್",
+    "datatable_optional": "ಐಚ್ಛಿಕ",
+    "datatable_summary": "ಸಾರಾಂಶ",
+    "datatable_taxonomic_coverage": "ವರ್ಗೀಕರಣ ವ್ಯಾಪ್ತಿ",
+    "datatable_title": "ಶೀರ್ಷಿಕೆ",
+    "datatable_toggle": "ಡೇಟಾಟೇಬಲ್ ಆಗಿ ಉಳಿಸಿ",
+    "datatable_view": "ಡೇಟಾಟೇಬಲ್ ನೋಡಿ"
+  },
   "cache": "ಪ್ರದರ್ಶನ ಪುಟ ಸಂಗ್ರಹವನ್ನು ತೆಗೆದುಹಾಕಿ",
   "common_name": {
     "delete": {

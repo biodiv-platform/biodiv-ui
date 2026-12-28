@@ -2,6 +2,18 @@
   "add_reference": "Ajouter une référence",
   "all_media": "Tous les médias",
   "attributions": "Attributions",
+  "batch_upload": {
+    "datatable_contributor": "Contributeur",
+    "datatable_description": "Conservez une trace de cet import sous forme de table de données listant chaque page d'espèce remplie.",
+    "datatable_incomplete": "Renseignez les détails de la table de données ou désactivez « Enregistrer comme table de données »",
+    "datatable_on": "Activé",
+    "datatable_optional": "Facultatif",
+    "datatable_summary": "Résumé",
+    "datatable_taxonomic_coverage": "Couverture taxonomique",
+    "datatable_title": "Titre",
+    "datatable_toggle": "Enregistrer comme table de données",
+    "datatable_view": "Voir la table de données"
+  },
   "cache": "Supprimer le cache de la page d'affichage",
   "common_name": {
     "delete": {

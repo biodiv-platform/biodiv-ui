@@ -2,6 +2,18 @@
   "add_reference": "റഫറൻസ് ചേർക്കുക",
   "all_media": "എല്ലാ മീഡിയയും",
   "attributions": "ആട്രിബ്യൂപ്പുകൾ",
+  "batch_upload": {
+    "datatable_contributor": "സംഭാവകൻ",
+    "datatable_description": "പൂരിപ്പിച്ച ഓരോ സ്പീഷീസ് പേജും പട്ടികപ്പെടുത്തുന്ന ഒരു ഡാറ്റാടേബിളായി ഈ അപ്‌ലോഡിന്റെ രേഖ സൂക്ഷിക്കുക.",
+    "datatable_incomplete": "ഡാറ്റാടേബിളിന്റെ വിവരങ്ങൾ പൂരിപ്പിക്കുക, അല്ലെങ്കിൽ \"ഡാറ്റാടേബിളായി സംരക്ഷിക്കുക\" ഓഫാക്കുക",
+    "datatable_on": "ഓൺ",
+    "datatable_optional": "ഐച്ഛികം",
+    "datatable_summary": "സംഗ്രഹം",
+    "datatable_taxonomic_coverage": "വർഗ്ഗീകരണ വ്യാപ്തി",
+    "datatable_title": "തലക്കെട്ട്",
+    "datatable_toggle": "ഡാറ്റാടേബിളായി സംരക്ഷിക്കുക",
+    "datatable_view": "ഡാറ്റാടേബിൾ കാണുക"
+  },
   "cache": "ഷോ പേജ് കാഷെ നീക്കം ചെയ്യുക",
   "common_name": {
     "delete": {

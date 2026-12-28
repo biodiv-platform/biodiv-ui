@@ -422,3 +422,40 @@ export const axGetSpeciesByDatatableId = async (datatableId, offset = 0, limit =
     return { success: false, data: { total: 0, list: [] } };
   }
 };
+
+/**
+ * Validates mapped species batch upload rows without saving anything.
+ * payload: { rows: [{ rowNumber, scientificName, speciesId, contributor,
+ * attribution, license, language, status, references, fields: [{ fieldId, value }] }] }
+ */
+export const axPreviewSpeciesBatch = async (payload) => {
+  try {
+    const { data } = await http.post(`${ENDPOINT.SPECIES}/v1/species/batch/preview`, payload);
+    return { success: true, data, message: null };
+  } catch (e) {
+    console.error(e);
+    return { success: false, data: [], message: e?.response?.data || e?.message };
+  }
+};
+
+/**
+ * Starts saving previewed rows without errors, in the background: { rows: [{ rowNumber,
+ * scientificName, speciesId, fields, fieldPayloads }] }, as the preview returned them. Answers at
+ * once with { rows, dataTableId }; how each row went is only in the server log.
+ * Optional: `dataTable` (title, summary, partyContributorId, taxonomicCoverageGroupIds) also
+ * creates a species datatable listing the pages.
+ */
+export const axUploadSpeciesBatch = async (payload) => {
+  try {
+    const { data } = await http.post(`${ENDPOINT.SPECIES}/v1/species/batch/upload`, payload);
+    return { success: true, data, message: null, status: 202 };
+  } catch (e) {
+    console.error(e);
+    return {
+      success: false,
+      data: [],
+      message: e?.response?.data || e?.message,
+      status: e?.response?.status
+    };
+  }
+};

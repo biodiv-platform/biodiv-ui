@@ -2,6 +2,18 @@
   "add_reference": "Manampia fanondroana",
   "all_media": "Ny haino aman-jery rehetra",
   "attributions": "andraikitra",
+  "batch_upload": {
+    "datatable_contributor": "Mpandray anjara",
+    "datatable_description": "Tehirizo ho tabilaon-data ity fampidirana ity, miaraka amin'ny lisitry ny pejin-karazana rehetra nofenoiny.",
+    "datatable_incomplete": "Fenoy ny momba ny tabilaon-data, na vonoy ny \"Tehirizo ho tabilaon-data\"",
+    "datatable_on": "Mandeha",
+    "datatable_optional": "Tsy voatery",
+    "datatable_summary": "Famintinana",
+    "datatable_taxonomic_coverage": "Sokajin-karazana voarakotra",
+    "datatable_title": "Lohateny",
+    "datatable_toggle": "Tehirizo ho tabilaon-data",
+    "datatable_view": "Jereo ny tabilaon-data"
+  },
   "cache": "Esory ny cache pejy aseho",
   "common_name": {
     "delete": {

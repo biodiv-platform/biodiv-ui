@@ -2,6 +2,18 @@
   "add_reference": "సూచనను జోడించండి",
   "all_media": "అన్ని మీడియా",
   "attributions": "ఆరోపణలు",
+  "batch_upload": {
+    "datatable_contributor": "సహకారి",
+    "datatable_description": "నింపిన ప్రతి జాతి పేజీని జాబితా చేసే డేటాటేబుల్‌గా ఈ అప్‌లోడ్ రికార్డును ఉంచండి.",
+    "datatable_incomplete": "డేటాటేబుల్ వివరాలు నింపండి, లేదా \"డేటాటేబుల్‌గా సేవ్ చేయండి\" ఆఫ్ చేయండి",
+    "datatable_on": "ఆన్",
+    "datatable_optional": "ఐచ్ఛికం",
+    "datatable_summary": "సారాంశం",
+    "datatable_taxonomic_coverage": "వర్గీకరణ పరిధి",
+    "datatable_title": "శీర్షిక",
+    "datatable_toggle": "డేటాటేబుల్‌గా సేవ్ చేయండి",
+    "datatable_view": "డేటాటేబుల్ చూడండి"
+  },
   "cache": "ప్రదర్శన పేజీ కాష్‌ని తీసివేయండి",
   "common_name": {
     "delete": {

@@ -2,6 +2,18 @@
   "add_reference": "ਹਵਾਲਾ ਸ਼ਾਮਲ ਕਰੋ",
   "all_media": "ਸਾਰੇ ਮੀਡੀਆ",
   "attributions": "ਗੁਣ",
+  "batch_upload": {
+    "datatable_contributor": "ਯੋਗਦਾਨੀ",
+    "datatable_description": "ਇਸ ਅੱਪਲੋਡ ਦਾ ਰਿਕਾਰਡ ਡਾਟਾਟੇਬਲ ਵਜੋਂ ਰੱਖੋ, ਜਿਸ ਵਿੱਚ ਭਰੇ ਗਏ ਹਰ ਪ੍ਰਜਾਤੀ ਪੰਨੇ ਦੀ ਸੂਚੀ ਹੋਵੇ।",
+    "datatable_incomplete": "ਡਾਟਾਟੇਬਲ ਦੇ ਵੇਰਵੇ ਭਰੋ, ਜਾਂ \"ਡਾਟਾਟੇਬਲ ਵਜੋਂ ਸੰਭਾਲੋ\" ਬੰਦ ਕਰੋ",
+    "datatable_on": "ਚਾਲੂ",
+    "datatable_optional": "ਵਿਕਲਪਿਕ",
+    "datatable_summary": "ਸਾਰ",
+    "datatable_taxonomic_coverage": "ਵਰਗੀਕਰਨ ਕਵਰੇਜ",
+    "datatable_title": "ਸਿਰਲੇਖ",
+    "datatable_toggle": "ਡਾਟਾਟੇਬਲ ਵਜੋਂ ਸੰਭਾਲੋ",
+    "datatable_view": "ਡਾਟਾਟੇਬਲ ਵੇਖੋ"
+  },
   "cache": "ਸ਼ੋਅ ਪੇਜ ਕੈਸ਼ ਹਟਾਓ",
   "common_name": {
     "delete": {

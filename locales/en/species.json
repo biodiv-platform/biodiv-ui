@@ -2,6 +2,18 @@
   "add_reference": "Add Reference",
   "all_media": "All Media",
   "attributions": "Attributions",
+  "batch_upload": {
+    "datatable_contributor": "Contributor",
+    "datatable_description": "Keep a record of this upload as a datatable that lists every species page it fills.",
+    "datatable_incomplete": "Fill in the datatable details, or switch off \"Save as a datatable\"",
+    "datatable_on": "On",
+    "datatable_optional": "Optional",
+    "datatable_summary": "Summary",
+    "datatable_taxonomic_coverage": "Taxonomic coverage",
+    "datatable_title": "Title",
+    "datatable_toggle": "Save as a datatable",
+    "datatable_view": "View datatable"
+  },
   "cache": "Remove show page cache",
   "common_name": {
     "delete": {

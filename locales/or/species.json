@@ -2,6 +2,18 @@
   "add_reference": "ରେଫରେନ୍ସ ଯୋଡନ୍ତୁ |",
   "all_media": "ସମସ୍ତ ମିଡିଆ |",
   "attributions": "ଗୁଣଧାରିଗୁଡ଼ିକ",
+  "batch_upload": {
+    "datatable_contributor": "ଯୋଗଦାନକାରୀ",
+    "datatable_description": "ଏହି ଅପଲୋଡର ରେକର୍ଡ ଏକ ଡାଟାଟେବୁଲ ଭାବେ ରଖନ୍ତୁ, ଯେଉଁଥିରେ ପୂରଣ ହୋଇଥିବା ପ୍ରତ୍ୟେକ ପ୍ରଜାତି ପୃଷ୍ଠାର ତାଲିକା ଥିବ।",
+    "datatable_incomplete": "ଡାଟାଟେବୁଲର ବିବରଣୀ ପୂରଣ କରନ୍ତୁ, କିମ୍ବା \"ଡାଟାଟେବୁଲ ଭାବେ ସଞ୍ଚୟ କରନ୍ତୁ\" ବନ୍ଦ କରନ୍ତୁ",
+    "datatable_on": "ଚାଲୁ",
+    "datatable_optional": "ଇଚ୍ଛାଧୀନ",
+    "datatable_summary": "ସାରାଂଶ",
+    "datatable_taxonomic_coverage": "ବର୍ଗୀକରଣ ପରିସର",
+    "datatable_title": "ଶୀର୍ଷକ",
+    "datatable_toggle": "ଡାଟାଟେବୁଲ ଭାବେ ସଞ୍ଚୟ କରନ୍ତୁ",
+    "datatable_view": "ଡାଟାଟେବୁଲ ଦେଖନ୍ତୁ"
+  },
   "cache": "ଶୋ ପେଜ୍ କ୍ୟାଚ୍ ଅପସାରଣ କରନ୍ତୁ |",
   "common_name": {
     "delete": {

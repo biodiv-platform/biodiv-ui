@@ -2,6 +2,18 @@
   "add_reference": "குறிப்பு சேர்க்கவும்",
   "all_media": "அனைத்து ஊடகங்களும்",
   "attributions": "பண்புக்கூறுகள்",
+  "batch_upload": {
+    "datatable_contributor": "பங்களிப்பாளர்",
+    "datatable_description": "நிரப்பப்பட்ட ஒவ்வொரு இனப் பக்கத்தையும் பட்டியலிடும் தரவு அட்டவணையாக இந்தப் பதிவேற்றத்தைப் பதிவுசெய்து வைக்கவும்.",
+    "datatable_incomplete": "தரவு அட்டவணை விவரங்களை நிரப்பவும், அல்லது \"தரவு அட்டவணையாகச் சேமி\" என்பதை அணைக்கவும்",
+    "datatable_on": "இயக்கத்தில்",
+    "datatable_optional": "விருப்பத்திற்குரியது",
+    "datatable_summary": "சுருக்கம்",
+    "datatable_taxonomic_coverage": "வகைப்பாட்டு வரம்பு",
+    "datatable_title": "தலைப்பு",
+    "datatable_toggle": "தரவு அட்டவணையாகச் சேமி",
+    "datatable_view": "தரவு அட்டவணையைக் காண்க"
+  },
   "cache": "காட்சி பக்க தற்காலிக சேமிப்பை அகற்று",
   "common_name": {
     "delete": {

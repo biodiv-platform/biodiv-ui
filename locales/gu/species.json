@@ -2,6 +2,18 @@
   "add_reference": "સંદર્ભ ઉમેરો",
   "all_media": "બધા મીડિયા",
   "attributions": "એટ્રિબ્યુશન",
+  "batch_upload": {
+    "datatable_contributor": "યોગદાનકર્તા",
+    "datatable_description": "આ અપલોડનો રેકોર્ડ ડેટાટેબલ તરીકે રાખો, જેમાં ભરાયેલા દરેક પ્રજાતિ પૃષ્ઠની યાદી હોય.",
+    "datatable_incomplete": "ડેટાટેબલની વિગતો ભરો, અથવા \"ડેટાટેબલ તરીકે સાચવો\" બંધ કરો",
+    "datatable_on": "ચાલુ",
+    "datatable_optional": "વૈકલ્પિક",
+    "datatable_summary": "સારાંશ",
+    "datatable_taxonomic_coverage": "વર્ગીકરણ વ્યાપ",
+    "datatable_title": "શીર્ષક",
+    "datatable_toggle": "ડેટાટેબલ તરીકે સાચવો",
+    "datatable_view": "ડેટાટેબલ જુઓ"
+  },
   "cache": "શો પૃષ્ઠ કેશ દૂર કરો",
   "common_name": {
     "delete": {

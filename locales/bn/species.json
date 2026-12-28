@@ -2,6 +2,18 @@
   "add_reference": "রেফারেন্স যোগ করুন",
   "all_media": "সব মিডিয়া",
   "attributions": "গুণাবলী",
+  "batch_upload": {
+    "datatable_contributor": "অবদানকারী",
+    "datatable_description": "এই আপলোডের রেকর্ড একটি ডেটাটেবিল হিসেবে রাখুন, যেখানে পূরণ করা প্রতিটি প্রজাতির পৃষ্ঠার তালিকা থাকবে।",
+    "datatable_incomplete": "ডেটাটেবিলের বিবরণ পূরণ করুন, অথবা \"ডেটাটেবিল হিসেবে সংরক্ষণ করুন\" বন্ধ করুন",
+    "datatable_on": "চালু",
+    "datatable_optional": "ঐচ্ছিক",
+    "datatable_summary": "সারাংশ",
+    "datatable_taxonomic_coverage": "শ্রেণিবিন্যাসগত ব্যাপ্তি",
+    "datatable_title": "শিরোনাম",
+    "datatable_toggle": "ডেটাটেবিল হিসেবে সংরক্ষণ করুন",
+    "datatable_view": "ডেটাটেবিল দেখুন"
+  },
   "cache": "শো পৃষ্ঠা ক্যাশে সরান",
   "common_name": {
     "delete": {
