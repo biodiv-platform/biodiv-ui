@@ -28,9 +28,9 @@ interface TemporalObservedOnProps {
   /** GeoJSON (a user group's area): only the GBIF occurrences inside it are counted */
   gbifArea?: object;
   /**
-   * "card" (default) is a box with its own heading and horizontal bars. "section" is the bare
-   * chart with month columns, for a page that gives it a heading; `description` goes beside
-   * its dropdowns
+   * "card" (default) is a box with its own heading and horizontal bars, with `description`
+   * (when given) above its dropdowns. "section" is the bare chart with month columns, for a page
+   * that gives it a heading; `description` goes beside its dropdowns
    */
   variant?: "card" | "section";
   description?: ReactNode;
@@ -259,6 +259,7 @@ const TemporalObservedOn = forwardRef(
           </Button>
         </BoxHeading>
         <Box p={4}>
+          {description && <Text color="gray.600">{description}</Text>}
           {withGBIF ? (
             <HStack justify="space-between" align="center" gap={2} flexWrap="wrap" py="25px">
               {sourceSelect}

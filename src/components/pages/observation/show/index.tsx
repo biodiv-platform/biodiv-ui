@@ -159,6 +159,11 @@ export default function ObservationShowPageComponent({
                   <TemporalObservedOn
                     showGBIF={true}
                     gbifArea={groupGBIF.rules?.area}
+                    description={
+                      groupGBIF.rules?.area
+                        ? "When this species has been recorded, based on observation dates from IBP and from GBIF records inside the group's area."
+                        : undefined
+                    }
                     filter={{
                       view: "stats",
                       max: 8,
