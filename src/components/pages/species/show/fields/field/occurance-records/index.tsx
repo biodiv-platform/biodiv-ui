@@ -1,4 +1,5 @@
 import { Box } from "@chakra-ui/react";
+import { fitViewState, getAreaBBox } from "@components/pages/common/occurrence-map/area";
 import useOccurrenceMapStyles from "@components/pages/common/occurrence-map/basemap";
 import {
   DensityLegend,
@@ -15,7 +16,15 @@ import { getMapCenter } from "@utils/location";
 import { toPng } from "html-to-image";
 import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import LazyLoad from "react-lazyload";
 
 import useSpecies from "../../../use-species";
@@ -37,7 +46,7 @@ const OccuranceRecoardSpeciesField = forwardRef(
     const { species } = useSpecies();
     const defaultViewState = useMemo(() => getMapCenter(3.1), []);
     const { lang } = useTranslation();
-    const mapContainerRef = useRef<HTMLDivElement>(null);
+    const mapContainerRef = useRef<HTMLDivElement | null>(null);
     const [forceLoad, setForceLoad] = useState(false);
 
     const handleLoadMap = () => {
@@ -113,9 +122,28 @@ const OccuranceRecoardSpeciesField = forwardRef(
     });
     const occurrenceMapStyles = useOccurrenceMapStyles();
 
+    // in a group with an area, the map starts on the area, fitted to the map's size, as on the
+    // group's homepage; the size is read when the map box appears (it is lazy-loaded)
+    const [mapSize, setMapSize] = useState<{ width: number; height: number }>();
+    const measureMap = useCallback((node: HTMLDivElement | null) => {
+      mapContainerRef.current = node;
+      if (node) setMapSize({ width: node.clientWidth, height: node.clientHeight });
+    }, []);
+    const areaBBox = useMemo(
+      () => (occurrenceGrid.withArea ? getAreaBBox(groupGBIF.rules?.area) : undefined),
+      [occurrenceGrid.withArea, groupGBIF.rules?.area]
+    );
+    const startView = useMemo(
+      () =>
+        areaBBox && mapSize
+          ? fitViewState(areaBBox, mapSize.width, mapSize.height)
+          : defaultViewState,
+      [areaBBox, mapSize, defaultViewState]
+    );
+
     const MapContent = (
       <Box
-        ref={mapContainerRef}
+        ref={measureMap}
         h="450px"
         overflow="hidden"
         position="relative"
@@ -125,10 +153,11 @@ const OccuranceRecoardSpeciesField = forwardRef(
         <OccurrenceSourceMenu value={occurrenceGrid.source} onChange={occurrenceGrid.setSource} />
         <OccurrenceTotalsPanel totals={occurrenceGrid.totals} />
         <DensityLegend withArea={occurrenceGrid.withArea} />
-        {/* naksha keeps the layers it was first given, so the map waits for the group's rules */}
-        {occurrenceMapStyles && !groupGBIF.loading && (
+        {/* naksha keeps the layers and the view it was first given, so the map waits for the
+            group's rules and, with an area, for the map's size */}
+        {occurrenceMapStyles && !groupGBIF.loading && (!areaBBox || mapSize) && (
           <NakshaMaplibreLayers
-            defaultViewState={defaultViewState}
+            defaultViewState={startView}
             loadToC={false}
             showToC={false}
             lang={lang}
