@@ -1,5 +1,6 @@
 import { Box, SimpleGrid } from "@chakra-ui/react";
 import CarouselObservation from "@components/@core/carousel";
+import useGroupGBIFRules from "@components/pages/common/occurrence-map/use-group-gbif-rules";
 import useGlobalState from "@hooks/use-global-state";
 import {
   ObservationUserPermission,
@@ -51,6 +52,9 @@ export default function ObservationShowPageComponent({
   speciesGroups
 }: IObservationShowPageComponentProps) {
   const { isLoggedIn, currentGroup } = useGlobalState();
+  // inside a group with a spatial rule, the temporal chart counts only the GBIF records in its
+  // area, as on the species page; the map on this page reads the same (cached) rules
+  const groupGBIF = useGroupGBIFRules(currentGroup?.id || undefined);
   const [o, setO] = useImmer<ShowData>(observation);
   const [permission, setPermission] = useState<ObservationUserPermission>();
   const [speciesGroup, setSpeciesGroup] = useState<any>("");
@@ -150,17 +154,21 @@ export default function ObservationShowPageComponent({
           {o.recoIbp?.taxonId && (
             <>
               <LazyLoad height={450} once={true}>
-                <TemporalObservedOn
-                  showGBIF={true}
-                  filter={{
-                    view: "stats",
-                    max: 8,
-                    offset: 0,
-                    userGroupList: currentGroup?.id || undefined,
-                    taxon: String(o.recoIbp?.taxonId),
-                    showData: "true"
-                  }}
-                />
+                {/* waits for the group's area, so GBIF counts are fetched once */}
+                {!groupGBIF.loading && (
+                  <TemporalObservedOn
+                    showGBIF={true}
+                    gbifArea={groupGBIF.rules?.area}
+                    filter={{
+                      view: "stats",
+                      max: 8,
+                      offset: 0,
+                      userGroupList: currentGroup?.id || undefined,
+                      taxon: String(o.recoIbp?.taxonId),
+                      showData: "true"
+                    }}
+                  />
+                )}
               </LazyLoad>
               <LazyLoad height={450} once={true}>
                 <TraitsPerMonth
