@@ -1,3 +1,4 @@
+import useGroupGBIFRules from "@components/pages/common/occurrence-map/use-group-gbif-rules";
 import TemporalObservedOn from "@components/pages/observation/list/views/stats/temporal-observed-on";
 import useGlobalState from "@hooks/use-global-state";
 import { useMemo } from "react";
@@ -21,6 +22,10 @@ export default function OccurrenceDistribution({
 }: OccurrenceDistributionProps) {
   const { currentGroup } = useGlobalState();
   const { species } = useSpecies();
+  // inside a group with a spatial rule, the chart counts only the GBIF records in its area, the
+  // records the map shows undimmed
+  const groupGBIF = useGroupGBIFRules(currentGroup?.id || undefined);
+  const gbifArea = groupGBIF.rules?.area;
 
   const temporalFilter = useMemo(
     () => ({
@@ -50,13 +55,21 @@ export default function OccurrenceDistribution({
         icon={<LuChartColumn />}
         title="Temporal Distribution of Observations"
       >
-        <TemporalObservedOn
-          ref={temporalObservedRef}
-          variant="section"
-          showGBIF={true}
-          description="When this species has been recorded, based on observation dates from IBP and GBIF."
-          filter={temporalFilter}
-        />
+        {/* waits for the group's area, so GBIF counts are fetched once */}
+        {!groupGBIF.loading && (
+          <TemporalObservedOn
+            ref={temporalObservedRef}
+            variant="section"
+            showGBIF={true}
+            gbifArea={gbifArea}
+            description={
+              gbifArea
+                ? "When this species has been recorded, based on observation dates from IBP and from GBIF records inside the group's area."
+                : "When this species has been recorded, based on observation dates from IBP and GBIF."
+            }
+            filter={temporalFilter}
+          />
+        )}
       </OccurrenceSection>
     </>
   );

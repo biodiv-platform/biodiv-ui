@@ -97,3 +97,28 @@ export const axGetGBIFTaxonMonthYear = async (taxonId, params: { minYear?; maxYe
     return { success: false, data: { counts: [] } };
   }
 };
+
+/**
+ * GBIF occurrences matched to an IBP taxon inside an area (a user group's), counted per year and
+ * month (records with both)
+ *
+ * @param encodedArea the area's polygons as encoded polylines (see encodeArea)
+ * @returns the same as axGetGBIFTaxonMonthYear, with the earliest and latest year inside the area
+ */
+export const axGetGBIFTaxonAreaMonthYear = async (
+  taxonId,
+  encodedArea: string[][],
+  params: { minYear?; maxYear? } = {}
+) => {
+  try {
+    const { data } = await plainHttp.post(
+      `${ENDPOINT.EXTERNAL_OCCURRENCES}/v1/gbif/taxon/${taxonId}/month-year`,
+      { encodedArea },
+      { params }
+    );
+    return { success: true, data };
+  } catch (e) {
+    console.error(e);
+    return { success: false, data: { counts: [] } };
+  }
+};
