@@ -1,4 +1,5 @@
 import { Box } from "@chakra-ui/react";
+import { fitViewState, getAreaBBox } from "@components/pages/common/occurrence-map/area";
 import useOccurrenceMapStyles from "@components/pages/common/occurrence-map/basemap";
 import {
   DensityLegend,
@@ -12,7 +13,7 @@ import { axGetObservationMapData } from "@services/observation.service";
 import { getMapCenter } from "@utils/location";
 import dynamic from "next/dynamic";
 import useTranslation from "next-translate/useTranslation";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import LazyLoad from "react-lazyload";
 
 import { mapStyles } from "@/static/constants";
@@ -83,8 +84,27 @@ export default function ClusterMap({
   const occurrenceMapStyles = useOccurrenceMapStyles(showGBIF, withSources);
   const basemapStyles = showGBIF ? occurrenceMapStyles : mapStyles;
 
+  // in a group with an area, the map starts on the area, fitted to the map's size, as on the
+  // group's homepage, instead of on the observation
+  const [mapSize, setMapSize] = useState<{ width: number; height: number }>();
+  const measureMap = useCallback((node: HTMLDivElement | null) => {
+    if (node) setMapSize({ width: node.clientWidth, height: node.clientHeight });
+  }, []);
+  const areaBBox = useMemo(
+    () => (occurrenceGrid.withArea ? getAreaBBox(groupGBIF.rules?.area) : undefined),
+    [occurrenceGrid.withArea, groupGBIF.rules?.area]
+  );
+  const startView = useMemo(
+    () =>
+      areaBBox && mapSize
+        ? fitViewState(areaBBox, mapSize.width, mapSize.height)
+        : defaultViewState,
+    [areaBBox, mapSize, defaultViewState]
+  );
+
   return (
     <Box
+      ref={measureMap}
       h="422px"
       borderRadius={borderRadius}
       overflow="hidden"
@@ -100,10 +120,11 @@ export default function ClusterMap({
         </>
       )}
       <LazyLoad height={422} once={true}>
-        {/* naksha keeps the layers it was first given, so the map waits for the group's rules */}
-        {basemapStyles && !groupGBIF.loading && (
+        {/* naksha keeps the layers and the view it was first given, so the map waits for the
+            group's rules and, with an area, for the map's size */}
+        {basemapStyles && !groupGBIF.loading && (!areaBBox || mapSize) && (
           <NakshaMaplibreLayers
-            defaultViewState={defaultViewState}
+            defaultViewState={startView}
             key={k}
             lang={lang}
             selectedLayers={
