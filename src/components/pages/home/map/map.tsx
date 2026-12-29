@@ -90,7 +90,7 @@ export default function Map({ showGbifOccurrences = true }: { showGbifOccurrence
   const groupGBIF = useGroupGBIFRules(showGbifOccurrences ? userGroupId : undefined);
   const homepage = groupGBIF.rules?.homepage;
   const gbifFilter = useMemo(
-    () => (homepage?.taxa ? { taxa: homepage.taxa } : undefined),
+    () => (homepage?.taxa || homepage?.dates ? homepage : undefined),
     [homepage]
   );
   const withGbif = !userGroupId || (showGbifOccurrences && !!homepage);
