@@ -24,6 +24,7 @@ import { Alert } from "@/components/ui/alert";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
 
+import { copyExtraSheets } from "./copy-extra-sheets";
 import NameTable from "./name-table";
 
 type TaxonData = {
@@ -150,7 +151,7 @@ export default function NameMatchingComponent({ ranks }) {
   const [headers, setHeaders] = useState<string[]>([]);
   const [isLoading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [resultFileName, setResultFileName] = useState<string>();
+  const [resultFile, setResultFile] = useState<File>();
   const [selectedColumn, setSelectedColumn] = useState<number | null>(null);
   const [columnMapping, setColumnMapping] = useState<[number, string][]>([]);
   const [activeTab, setActiveTab] = useState("names");
@@ -548,13 +549,19 @@ export default function NameMatchingComponent({ ranks }) {
     buildNameSheet("Common Names", cnameResult, false, true);
     buildNameSheet("Hierarchy", finalHierResult, false, false, true);
 
+    if (resultFile) {
+      const uploaded = await newWorkbook();
+      await uploaded.xlsx.load(await resultFile.arrayBuffer());
+      copyExtraSheets(uploaded, workbook);
+    }
+
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: "application/octet-stream" });
     const url = window.URL.createObjectURL(blob);
 
     const a = document.createElement("a");
     a.href = url;
-    a.download = getMatchedFileName(resultFileName);
+    a.download = getMatchedFileName(resultFile?.name);
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -680,7 +687,7 @@ export default function NameMatchingComponent({ ranks }) {
       setLoading(false);
 
       if (success) {
-        setResultFileName(targetFile.name);
+        setResultFile(targetFile);
         applyMatchResult(data);
       } else {
         notification(
