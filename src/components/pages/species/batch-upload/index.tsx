@@ -54,6 +54,7 @@ import SpeciesColumnMapper, {
   resolveFieldDetails,
   SheetColumn
 } from "./field-details-mapper";
+import LicenseList from "./license-list";
 import MediaSheetMapper, {
   guessMediaMapping,
   MediaMapping,
@@ -890,6 +891,8 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
           }
         )}
       </Alert>
+
+      <LicenseList />
 
       {currentStep === 1 && startedUpload && (
         <Alert status="success" borderRadius="md" mb={4} alignItems="top">
