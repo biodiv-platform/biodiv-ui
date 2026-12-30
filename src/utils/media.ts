@@ -105,7 +105,7 @@ export const getSuggestionIcon = (resourceUrl) => {
 };
 
 export const getLocalIcon = (icon, type = "species") =>
-  `/next-assets/${type}/${icon || "Unknown"}.svg`;
+  `/next-assets/${type}/${icon || "Others"}.svg`;
 
 export const getFallbackByMIME = (mime) => {
   const type = mime ? mime.toString().split("/")[0] : null;
