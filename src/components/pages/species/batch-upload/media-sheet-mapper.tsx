@@ -164,8 +164,8 @@ export default function MediaSheetMapper({
             })}
           </SimpleGrid>
           <Text fontSize="xs" color="gray.600" mt={2}>
-            Each row describes one file. The species it belongs to is the one that lists the same
-            file name in its Media column in the species sheet.
+            Each row describes one file. It is added where the species sheet lists the same file
+            name, in Media or in a species field’s Media column.
           </Text>
         </>
       )}

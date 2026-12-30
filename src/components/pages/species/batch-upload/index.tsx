@@ -491,6 +491,8 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
   const { open: isMapperOpen, onOpen: openMapper, onClose: closeMapper } = useDisclosure();
   // Contributor / attribution / license / references columns picked by hand, by content column
   const [pickedDetails, setPickedDetails] = useState<FieldDetailsMapping>({});
+  // Species fields (ids) that combine columns without showing the column names
+  const [noHeadings, setNoHeadings] = useState<number[]>([]);
 
   // Optional sheet of the same file that describes the media, and its column mapping
   const [otherSheets, setOtherSheets] = useState<WorkbookSheet[]>([]);
@@ -561,6 +563,7 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
         setSheetColumns(columns);
         setColumnMapping(autoMapping);
         setPickedDetails({});
+        setNoHeadings([]);
 
         // Pre-select the first other sheet that has file names
         const others = workbook.worksheets
@@ -609,6 +612,18 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
     () => resolveFieldDetails(mappedFields, detailColumns, sheetColumns, pickedDetails),
     [mappedFields, detailColumns, sheetColumns, pickedDetails]
   );
+
+  // First filled cell of each column, shown in the mapping
+  const samples = useMemo(() => {
+    const byColumn: Record<number, string> = {};
+    for (let i = 2; worksheet && i <= Math.min(worksheet.rowCount, 20); i++) {
+      const row = worksheet.getRow(i);
+      sheetColumns.forEach(({ index }) => {
+        if (!byColumn[index]) byColumn[index] = cellText(row.getCell(index + 1)).slice(0, 200);
+      });
+    }
+    return byColumn;
+  }, [worksheet, sheetColumns]);
 
   const hasFieldMedia = mappedFields.some(({ indexes }) =>
     indexes.some((index) => fieldDetails[index]?.media !== undefined)
@@ -685,7 +700,8 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
                 license: read(row, fieldDetails[index]?.license),
                 references: read(row, fieldDetails[index]?.references),
                 media: read(row, fieldDetails[index]?.media)
-              }))
+              })),
+              !noHeadings.includes(fieldId)
             );
             return {
               fieldId,
@@ -978,10 +994,11 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
           {},
           {
             default:
-              'Match each column in your sheet to a species page value. ScientificName, TaxonConceptId and Language are required, plus at least one species field or Media. SpeciesId is optional: leave it blank to use the taxon’s species page, or create one if it has none. Under each species field, pick the columns with its contributor, attribution and license; fields can share columns or use different ones. Several columns can go to the same species field: they are combined, each under its column heading, with the first attribution and license given and every contributor and reference once. References and Media under a field are saved with that field only; its Media column lists image file names from the Media uploader tab. A column mapped to References holds common references, added to the species page itself. References take one per line as "Title | URL". For the species gallery, map Media to the column of file names from the Media uploader tab; MediaLicense and MediaContributor apply to every file of the row. If your Excel file has a separate sheet for media, choose it at the end to give each file its own caption, license and contributor.'
+              "Choose where each column of your sheet goes. ScientificName, TaxonConceptId and Language are required, plus at least one species field or Media. Under each species field, pick the columns with its contributor, attribution and license. To combine columns, map them to the same species field. Leave SpeciesId out to use the taxon’s species page, or to create one. Write references one per line as “Title | URL”."
           }
         )}
         columns={sheetColumns}
+        samples={samples}
         options={OPTIONS}
         requiredOptions={REQUIRED}
         fieldOptions={manyOptions}
@@ -991,6 +1008,8 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
         detailColumns={detailColumns}
         fieldDetails={fieldDetails}
         setPickedDetails={setPickedDetails}
+        noHeadings={noHeadings}
+        setNoHeadings={setNoHeadings}
         extraMissing={
           mediaSheetName
             ? [

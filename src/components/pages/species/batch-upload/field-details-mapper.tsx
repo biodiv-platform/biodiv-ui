@@ -1,5 +1,6 @@
 import { Box, Button, SimpleGrid, Text } from "@chakra-ui/react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DialogBackdrop,
   DialogBody,
@@ -85,15 +86,18 @@ const escapeHtml = (text: string) =>
 
 /**
  * Content of a species field in one row. A field with one column has just that cell. With
- * several, each filled cell follows its column heading. Species pages show the content as
- * HTML, so the headings and line breaks are tags.
+ * several, the filled cells follow each other, each under its column heading unless headings
+ * are switched off. Species pages show the content as HTML, so the headings and line breaks
+ * are tags.
  */
-const combineColumns = (cells: { header: string; value: string }[]) =>
+const combineColumns = (cells: { header: string; value: string }[], withHeadings: boolean) =>
   cells.length === 1
     ? cells[0].value
     : cells
         .filter(({ value }) => value)
-        .map(({ header, value }) => `<strong>${escapeHtml(header)}</strong><br>${value}`)
+        .map(({ header, value }) =>
+          withHeadings ? `<strong>${escapeHtml(header)}</strong><br>${value}` : value
+        )
         .join("<br><br>");
 
 /** One sheet column of a species field in one row, with the text of its detail cells */
@@ -120,8 +124,8 @@ const uniqueItems = (cells: string[], separator: RegExp, joiner: string) => {
  * content in this row count: attribution and license are the first ones given, contributors
  * and references are those of every column, without repeats. Media is taken from all of them.
  */
-export const combineCells = (cells: ContentCell[]) => {
-  const value = combineColumns(cells);
+export const combineCells = (cells: ContentCell[], withHeadings = true) => {
+  const value = combineColumns(cells, withHeadings);
   if (cells.length === 1) {
     const { contributor, attribution, license, references, media } = cells[0];
     return { value, contributor, attribution, license, references, media };
@@ -161,6 +165,10 @@ export const FieldContent = ({ value }: { value: string }) => {
   // Odd parts are the headings; content with one column has none
   const parts = value.split(/(?:<br><br>)?<strong>(.*?)<\/strong><br>/);
   if (parts.length === 1 || parts[0] !== "") {
+    // Columns combined without headings, also shown in full
+    if (value.includes("<br><br>")) {
+      return <Text whiteSpace="pre-wrap">{value.replace(/<br><br>/g, "\n\n")}</Text>;
+    }
     return (
       <Text lineClamp={4} whiteSpace="pre-wrap">
         {value}
@@ -271,6 +279,7 @@ export default function SpeciesColumnMapper({
   onSubmit,
   description,
   columns,
+  samples,
   options,
   requiredOptions,
   fieldOptions,
@@ -280,6 +289,8 @@ export default function SpeciesColumnMapper({
   detailColumns,
   fieldDetails,
   setPickedDetails,
+  noHeadings,
+  setNoHeadings,
   extraMissing,
   children
 }: {
@@ -289,6 +300,8 @@ export default function SpeciesColumnMapper({
   description: string;
   /** Every column of the sheet */
   columns: SheetColumn[];
+  /** First filled cell of each column, by column index */
+  samples: Record<number, string>;
   options: string[];
   requiredOptions: string[];
   /** [category, options] */
@@ -301,6 +314,9 @@ export default function SpeciesColumnMapper({
   detailColumns: SheetColumn[];
   fieldDetails: FieldDetailsMapping;
   setPickedDetails: React.Dispatch<React.SetStateAction<FieldDetailsMapping>>;
+  /** Fields (ids) whose combined columns are added without their headings */
+  noHeadings: number[];
+  setNoHeadings: React.Dispatch<React.SetStateAction<number[]>>;
   /** What the parts in `children` still need */
   extraMissing: string[];
   /** Shown after the columns */
@@ -364,24 +380,38 @@ export default function SpeciesColumnMapper({
             const isFirst = field?.indexes[0] === index;
             const value = columnMapping.find(([i]) => i === index)?.[1] || "";
             const usage = value ? "" : usedAs(index);
+            const isUnused = !value && !usage;
             return (
-              <Box key={index} borderWidth="thin" borderRadius="md" p={3} mb={2}>
+              <Box
+                key={index}
+                borderWidth="thin"
+                borderRadius="md"
+                p={3}
+                mb={2}
+                bg={isUnused ? "yellow.50" : undefined}
+              >
                 <SimpleGrid columns={2} gap={3} alignItems="center">
-                  <Box>
+                  <Box minW={0}>
                     <Text fontWeight="medium">{header}</Text>
-                    {usage && (
-                      <Text fontSize="xs" color="green.600">
-                        Used as {usage}
+                    {samples[index] && (
+                      <Text fontSize="xs" color="gray.600" truncate title={samples[index]}>
+                        e.g. {samples[index]}
+                      </Text>
+                    )}
+                    {isUnused && (
+                      <Text fontSize="xs" color="orange.700">
+                        Not mapped, so it won&apos;t be uploaded
                       </Text>
                     )}
                   </Box>
                   <NativeSelectRoot size="sm">
                     <NativeSelectField
                       aria-label={`${header} column`}
+                      bg="white"
                       value={value}
                       onChange={(e) => mapColumn(index, e.target.value)}
                     >
-                      <option value="">Not mapped</option>
+                      <option value="">{usage ? `Used as ${usage}` : "Not mapped"}</option>
                       {options.map((option) => (
                         <option
                           key={option}
@@ -411,7 +441,7 @@ export default function SpeciesColumnMapper({
                     {isFirst
                       ? `${leafName(field.label)} combines ${
                           field.indexes.length
-                        } columns, each under its own heading: ${field.indexes
+                        } columns: ${field.indexes
                           .map(headerOf)
                           .join(
                             ", "
@@ -420,6 +450,22 @@ export default function SpeciesColumnMapper({
                           field.indexes[field.indexes.indexOf(index) - 1]
                         )}`}
                   </Text>
+                )}
+
+                {field && isFirst && field.indexes.length > 1 && (
+                  <Checkbox
+                    mt={2}
+                    size="sm"
+                    checked={!noHeadings.includes(field.fieldId)}
+                    onCheckedChange={(e) =>
+                      setNoHeadings((prev) => [
+                        ...prev.filter((id) => id !== field.fieldId),
+                        ...(e.checked ? [] : [field.fieldId])
+                      ])
+                    }
+                  >
+                    Show column names as headings
+                  </Checkbox>
                 )}
 
                 {field && (
