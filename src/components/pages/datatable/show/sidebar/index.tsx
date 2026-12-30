@@ -30,15 +30,23 @@ export default function Sidebar({ datatable, authorInfo, taxon }: ISidebarProps)
     <Box mb={2}>
       <User user={authorInfo} />
       {datatable.geographicalCoverageTopology ? (
-        <Box position="relative" h="35rem" bg="gray.200" borderRadius="md" overflow="hidden" mb={4}>
-          <LazyLoad height={560} once={true}>
+        <LazyLoad height={560} once={true}>
+          {/* Fixed height inside LazyLoad: its wrapper has none, so the map would keep growing */}
+          <Box
+            position="relative"
+            h="35rem"
+            bg="gray.200"
+            borderRadius="md"
+            overflow="hidden"
+            mb={4}
+          >
             <NakshaMaplibreView
               defaultViewState={defaultViewState}
               data={wkt.parse(datatable.geographicalCoverageTopology)}
               mapStyles={mapStyles}
             />
-          </LazyLoad>
-        </Box>
+          </Box>
+        </LazyLoad>
       ) : (
         <ClusterMap
           filter={taxon && { taxon }}
