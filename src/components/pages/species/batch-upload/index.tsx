@@ -157,6 +157,8 @@ type PreviewField = {
   licenseId?: number | null;
   licenseName?: string | null;
   references?: { title: string; url: string | null }[];
+  /** Images shown with this field on the species page */
+  media?: PreviewMedia[];
 };
 
 /** One media file of a row, as resolved by the preview */
@@ -211,6 +213,58 @@ const InfoRow = ({ title, children }) => (
     </Table.Cell>
     <Table.Cell py={1}>{children}</Table.Cell>
   </Table.Row>
+);
+
+/** Media files with their caption, license and contributor */
+const MediaGrid = ({
+  media,
+  thumbOf
+}: {
+  media: PreviewMedia[];
+  thumbOf: (media: PreviewMedia) => string | undefined;
+}) => (
+  <SimpleGrid columns={[2, 3, 4, 6]} gap={3}>
+    {media.map((m, i) => (
+      <Box
+        key={`${m.path}-${i}`}
+        borderWidth="1px"
+        borderColor="gray.200"
+        borderRadius="md"
+        overflow="hidden"
+        bg="white"
+      >
+        <Box
+          asChild
+          display="block"
+          aspectRatio={1}
+          bg="gray.100"
+          title={`${m.name} (open full size)`}
+        >
+          <a href={thumbOf(m)} target="_blank" rel="noreferrer">
+            <ImageWithFallback
+              boxSize="full"
+              objectFit="cover"
+              src={thumbOf(m)}
+              fallbackSrc={getFallbackByMIME(m.type)}
+              alt={m.name}
+            />
+          </a>
+        </Box>
+        <Box p={2} fontSize="xs" color="gray.600">
+          <Text fontWeight="semibold" color="gray.800" truncate title={m.name}>
+            {m.name}
+          </Text>
+          {m.caption && (
+            <Text truncate title={m.caption}>
+              Caption: {m.caption}
+            </Text>
+          )}
+          <Text truncate>License: {m.licenseName || "—"}</Text>
+          <Text truncate>Contributor: {m.contributor || "—"}</Text>
+        </Box>
+      </Box>
+    ))}
+  </SimpleGrid>
 );
 
 /** Everything one sheet row will add: messages, species fields, contribution, references */
@@ -300,6 +354,11 @@ const RowDetails = ({
                       )}
                     </Table.Body>
                   </Table.Root>
+                  {(field.media?.length ?? 0) > 0 && (
+                    <Box mt={2}>
+                      <MediaGrid media={field.media ?? []} thumbOf={thumbOf} />
+                    </Box>
+                  )}
                 </td>
               </tr>
             );
@@ -313,48 +372,9 @@ const RowDetails = ({
         <Heading fontSize="medium" m={2}>
           🖼️ Media (added to the gallery)
         </Heading>
-        <SimpleGrid ml={8} mr={2} columns={[2, 3, 4, 6]} gap={3}>
-          {item.media?.map((m, i) => (
-            <Box
-              key={`${m.path}-${i}`}
-              borderWidth="1px"
-              borderColor="gray.200"
-              borderRadius="md"
-              overflow="hidden"
-              bg="white"
-            >
-              <Box
-                asChild
-                display="block"
-                aspectRatio={1}
-                bg="gray.100"
-                title={`${m.name} (open full size)`}
-              >
-                <a href={thumbOf(m)} target="_blank" rel="noreferrer">
-                  <ImageWithFallback
-                    boxSize="full"
-                    objectFit="cover"
-                    src={thumbOf(m)}
-                    fallbackSrc={getFallbackByMIME(m.type)}
-                    alt={m.name}
-                  />
-                </a>
-              </Box>
-              <Box p={2} fontSize="xs" color="gray.600">
-                <Text fontWeight="semibold" color="gray.800" truncate title={m.name}>
-                  {m.name}
-                </Text>
-                {m.caption && (
-                  <Text truncate title={m.caption}>
-                    Caption: {m.caption}
-                  </Text>
-                )}
-                <Text truncate>License: {m.licenseName || "—"}</Text>
-                <Text truncate>Contributor: {m.contributor || "—"}</Text>
-              </Box>
-            </Box>
-          ))}
-        </SimpleGrid>
+        <Box ml={8} mr={2}>
+          <MediaGrid media={item.media ?? []} thumbOf={thumbOf} />
+        </Box>
       </>
     )}
 
@@ -389,6 +409,12 @@ const RowDetails = ({
     )}
   </Box>
 );
+
+/** Every media file of a row: its gallery's and its species fields' */
+const rowMedia = (row: { media?: any[]; fields: { media?: any[] }[] }): any[] => [
+  ...(row.media ?? []),
+  ...row.fields.flatMap((f) => f.media ?? [])
+];
 
 const cellText = (cell: ExcelJS.Cell | undefined) => (cell?.text ?? "").toString().trim();
 
@@ -584,6 +610,10 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
     [mappedFields, detailColumns, sheetColumns, pickedDetails]
   );
 
+  const hasFieldMedia = mappedFields.some(({ indexes }) =>
+    indexes.some((index) => fieldDetails[index]?.media !== undefined)
+  );
+
   // Mapping → preview: read the sheet and send it to the backend to check. The mapper only
   // lets a complete mapping through.
   const mappingSubmit = async () => {
@@ -643,24 +673,30 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
         mediaContributor: read(row, colOf("MediaContributor")) || user?.name || "",
         // Each field carries its own contributor (emails), attribution and license
         fields: mappedFields
-          .map(({ indexes, fieldId }) => ({
-            fieldId,
-            // Shown back in the preview and used in the page's activity
-            label: fieldPaths.get(fieldId),
-            // Content with its contributor, attribution, license and field references (saved
+          .map(({ indexes, fieldId }) => {
+            // Content with its contributor, attribution, license, references and media (saved
             // with this field only, on top of the row references)
-            ...combineCells(
+            const { media, ...content } = combineCells(
               indexes.map((index) => ({
                 header: sheetColumns.find((c) => c.index === index)?.header ?? "",
                 value: read(row, index),
                 contributor: read(row, fieldDetails[index]?.contributor),
                 attribution: read(row, fieldDetails[index]?.attribution),
                 license: read(row, fieldDetails[index]?.license),
-                references: read(row, fieldDetails[index]?.references)
+                references: read(row, fieldDetails[index]?.references),
+                media: read(row, fieldDetails[index]?.media)
               }))
-            )
-          }))
-          .filter((f) => f.value)
+            );
+            return {
+              fieldId,
+              // Shown back in the preview and used in the page's activity
+              label: fieldPaths.get(fieldId),
+              ...content,
+              media: mediaOf(media)
+            };
+          })
+          // Media without text is reported by the preview
+          .filter((f) => f.value || f.media.length > 0)
       };
       // Skip fully blank lines at the end of sheets
       if (
@@ -696,7 +732,7 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
     setCurrentStep(2);
     setStartedUpload(null);
     setRows([]);
-    const listed = new Set(rawRows.flatMap((r) => r.media.map((m) => baseName(m.name))));
+    const listed = new Set(rawRows.flatMap((r) => rowMedia(r).map((m) => baseName(m.name))));
     setUnmatchedMedia(
       [...mediaDetails]
         .filter(([key]) => !listed.has(key))
@@ -803,7 +839,7 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
     }
 
     // These files move out of My Uploads as the rows are saved: don't match them again
-    const sent = toSave.flatMap((r) => r.media.map((m) => m.path)).filter(Boolean);
+    const sent = toSave.flatMap((r) => rowMedia(r).map((m) => m.path)).filter(Boolean);
     if (sent.length) setUsedPaths((prev) => new Set([...prev, ...sent]));
 
     notification(
@@ -942,7 +978,7 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
           {},
           {
             default:
-              'Match each column in your sheet to a species page value. ScientificName, TaxonConceptId and Language are required, plus at least one species field or Media. SpeciesId is optional: leave it blank to use the taxon’s species page, or create one if it has none. Under each species field, pick the columns with its contributor, attribution and license; fields can share columns or use different ones. Several columns can go to the same species field: they are combined, each under its column heading, with the first attribution and license given and every contributor and reference once. References under a field are saved with that field only. A column mapped to References holds common references, added to the species page itself. References take one per line as "Title | URL". Map Media to the column of file names from the Media uploader tab; MediaLicense and MediaContributor apply to every file of the row. If your Excel file has a separate sheet for media, choose it at the end to give each file its own caption, license and contributor.'
+              'Match each column in your sheet to a species page value. ScientificName, TaxonConceptId and Language are required, plus at least one species field or Media. SpeciesId is optional: leave it blank to use the taxon’s species page, or create one if it has none. Under each species field, pick the columns with its contributor, attribution and license; fields can share columns or use different ones. Several columns can go to the same species field: they are combined, each under its column heading, with the first attribution and license given and every contributor and reference once. References and Media under a field are saved with that field only; its Media column lists image file names from the Media uploader tab. A column mapped to References holds common references, added to the species page itself. References take one per line as "Title | URL". For the species gallery, map Media to the column of file names from the Media uploader tab; MediaLicense and MediaContributor apply to every file of the row. If your Excel file has a separate sheet for media, choose it at the end to give each file its own caption, license and contributor.'
           }
         )}
         columns={sheetColumns}
@@ -960,7 +996,9 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
             ? [
                 ...missingMediaColumns(mediaMapping).map((m) => `${mediaSheetName}: ${m}`),
                 // The species sheet says which species each file belongs to
-                ...(columnMapping.some(([, v]) => v === "Media") ? [] : ["Media"])
+                ...(columnMapping.some(([, v]) => v === "Media") || hasFieldMedia
+                  ? []
+                  : ["Media, for the gallery or under a species field"])
               ]
             : []
         }

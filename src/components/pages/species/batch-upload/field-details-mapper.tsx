@@ -11,15 +11,15 @@ import {
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
 
 // Per sheet column mapped to a species field (by column index): which other columns hold its
-// contributor, attribution, license and references
-export type FieldDetailKey = "contributor" | "attribution" | "license" | "references";
+// contributor, attribution, license, references and media file names
+export type FieldDetailKey = "contributor" | "attribution" | "license" | "references" | "media";
 export type FieldDetailColumns = Partial<Record<FieldDetailKey, number>>;
 export type FieldDetailsMapping = Record<number, FieldDetailColumns>;
 
 /** Species field options are "Field|<label>|<fieldId>"; the others are fixed option names */
 export const FIELD_PREFIX = "Field";
 
-// `optional` columns may be left empty (References); the others must be picked
+// `optional` columns may be left empty (References, Media); the others must be picked
 export const FIELD_DETAIL_KEYS: {
   key: FieldDetailKey;
   label: string;
@@ -29,7 +29,8 @@ export const FIELD_DETAIL_KEYS: {
   { key: "contributor", label: "Contributor", keywords: ["contributor"] },
   { key: "attribution", label: "Attribution", keywords: ["attribution"] },
   { key: "license", label: "License", keywords: ["license", "licence"] },
-  { key: "references", label: "References", keywords: ["reference"], optional: true }
+  { key: "references", label: "References", keywords: ["reference"], optional: true },
+  { key: "media", label: "Media", keywords: ["media", "images", "files"], optional: true }
 ];
 
 /** `indexes`: the sheet columns with its content, in sheet order; usually one */
@@ -64,9 +65,13 @@ const guessFieldDetails = (
                   norm(c.header).includes(name) && keywords.some((k) => norm(c.header).includes(k))
               )
             : undefined;
-        const generic = columns.find((c) =>
-          keywords.some((k) => norm(c.header) === k || norm(c.header) === `${k}s`)
-        );
+        // A file belongs to one field, so a column that is just "Media" isn't shared by all
+        const generic =
+          key === "media"
+            ? undefined
+            : columns.find((c) =>
+                keywords.some((k) => norm(c.header) === k || norm(c.header) === `${k}s`)
+              );
         const match = named(heading) || named(norm(leafName(label))) || generic;
         if (match) mapping[index][key] = match.index;
       });
@@ -113,13 +118,13 @@ const uniqueItems = (cells: string[], separator: RegExp, joiner: string) => {
 /**
  * Content and details of a species field in one row. With several columns, only the ones with
  * content in this row count: attribution and license are the first ones given, contributors
- * and references are those of every column, without repeats.
+ * and references are those of every column, without repeats. Media is taken from all of them.
  */
 export const combineCells = (cells: ContentCell[]) => {
   const value = combineColumns(cells);
   if (cells.length === 1) {
-    const { contributor, attribution, license, references } = cells[0];
-    return { value, contributor, attribution, license, references };
+    const { contributor, attribution, license, references, media } = cells[0];
+    return { value, contributor, attribution, license, references, media };
   }
   const filled = cells.filter((c) => c.value);
   // The first column's details are the only required ones, so fall back to them
@@ -139,6 +144,11 @@ export const combineCells = (cells: ContentCell[]) => {
       filled.map((c) => c.references),
       /[\n;]+/,
       "\n"
+    ),
+    media: uniqueItems(
+      cells.map((c) => c.media),
+      /[\n;,]+/,
+      ", "
     )
   };
 };
@@ -251,7 +261,7 @@ const ColumnSelect = ({
 /**
  * Column mapping of the species batch upload. Each sheet column is matched to a fixed
  * option or a species field; a species field then asks, in the same place, for the columns
- * with its own Contributor, Attribution, License and (optional) References, so different
+ * with its own Contributor, Attribution, License and (optional) References and Media, so different
  * fields in one row can credit different people and use different licenses. Several columns
  * can go to one species field: they are combined (see combineCells).
  */
@@ -405,7 +415,7 @@ export default function SpeciesColumnMapper({
                           .map(headerOf)
                           .join(
                             ", "
-                          )}. Attribution and license are the first ones given; contributors and references are combined without repeats.`
+                          )}. Attribution and license are the first ones given; contributors, references and media are combined without repeats.`
                       : `Added to ${leafName(field.label)} after ${headerOf(
                           field.indexes[field.indexes.indexOf(index) - 1]
                         )}`}
@@ -414,7 +424,7 @@ export default function SpeciesColumnMapper({
 
                 {field && (
                   <SimpleGrid
-                    columns={{ base: 1, sm: 2, md: 4 }}
+                    columns={{ base: 1, sm: 2, md: 5 }}
                     gap={3}
                     mt={3}
                     pt={3}
