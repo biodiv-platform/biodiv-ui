@@ -39,18 +39,29 @@ import { ImageWithFallback } from "@/components/@core/image-with-fallback";
 import { Alert } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import ColumnMapper from "../../traits/common/column-mapper";
 import DatatableForm, {
   datatableDefaultValues,
   datatableSchema,
   scrollToDatatable,
   toDatatablePayload
 } from "./datatable-form";
-import FieldDetailsMapper, {
+import SpeciesColumnMapper, {
+  combineCells,
+  FIELD_PREFIX,
+  FieldContent,
   FieldDetailsMapping,
-  guessFieldDetails,
-  missingFieldDetails
+  MappedField,
+  resolveFieldDetails,
+  SheetColumn
 } from "./field-details-mapper";
+import MediaSheetMapper, {
+  guessMediaMapping,
+  MediaMapping,
+  MediaSheetRow,
+  missingMediaColumns,
+  readMediaSheet,
+  WorkbookSheet
+} from "./media-sheet-mapper";
 
 const ACCEPT_STRING =
   "application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -60,8 +71,7 @@ const ACCEPT_STRING =
 // Language applies to every species field value in that row. References here are common
 // references: they are added to the species page itself (like "add reference" on the page),
 // not to each field. Contributor, Attribution and License are not here: each species field
-// gets its own columns for them in the next step (FieldDetailsMapper), where a field can
-// also have its own References.
+// has its own columns for them (fieldDetails), and can also have its own References.
 const OPTIONS = [
   "ScientificName",
   "TaxonConceptId", // taxon of the species page; required
@@ -97,10 +107,6 @@ const baseName = (name: string) => (name.split(/[\\/]/).pop() || name).trim().to
 // TaxonConceptId is required. SpeciesId is optional: when blank, the taxon's species page
 // is filled, or a new species page is created for the taxon on upload.
 const REQUIRED = ["ScientificName", "TaxonConceptId", "Language"];
-
-// Species field options are encoded as "Field|<label>|<fieldId>" so the shared
-// ColumnMapper renders them the same way it renders traits ("Traits|<name>|<id>")
-const FIELD_PREFIX = "Field";
 
 // Rows per preview request: the endpoint's maximum, so a sheet is normally checked in one go
 // and repeats across rows (same page, language and field) are all caught
@@ -161,6 +167,7 @@ type PreviewMedia = {
   licenseId: number | null;
   licenseName: string | null;
   contributor: string | null;
+  caption: string | null;
 };
 
 type FieldOption = { id: number; label: string };
@@ -258,9 +265,7 @@ const RowDetails = ({
                   <Text fontWeight="semibold">{field.label}</Text>
                 </td>
                 <td style={{ padding: "8px 12px" }}>
-                  <Text lineClamp={4} whiteSpace="pre-wrap">
-                    {field.value}
-                  </Text>
+                  <FieldContent value={field.value} />
                   {/* This field's own contributor, attribution and license */}
                   <Table.Root size="sm" unstyled mt={2} fontSize="sm" color="gray.600">
                     <Table.Body>
@@ -339,6 +344,11 @@ const RowDetails = ({
                 <Text fontWeight="semibold" color="gray.800" truncate title={m.name}>
                   {m.name}
                 </Text>
+                {m.caption && (
+                  <Text truncate title={m.caption}>
+                    Caption: {m.caption}
+                  </Text>
+                )}
                 <Text truncate>License: {m.licenseName || "—"}</Text>
                 <Text truncate>Contributor: {m.contributor || "—"}</Text>
               </Box>
@@ -381,6 +391,15 @@ const RowDetails = ({
 );
 
 const cellText = (cell: ExcelJS.Cell | undefined) => (cell?.text ?? "").toString().trim();
+
+const sheetColumnsOf = (sheet: ExcelJS.Worksheet) => {
+  const columns: SheetColumn[] = [];
+  sheet.getRow(1).eachCell((cell, colNumber) => {
+    const header = cellText(cell);
+    if (header) columns.push({ index: colNumber - 1, header });
+  });
+  return columns;
+};
 
 // Same My Uploads store as the observation datatable's media uploader
 export default function SpeciesBatchUpload({ fieldsMeta }) {
@@ -442,11 +461,22 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
 
   const [worksheet, setWorksheet] = useState<ExcelJS.Worksheet | null>(null);
   const [columnMapping, setColumnMapping] = useState<[number, string][]>([]);
-  const [headersMapping, setHeadersMapping] = useState<string[]>([]);
+  const [sheetColumns, setSheetColumns] = useState<SheetColumn[]>([]);
   const { open: isMapperOpen, onOpen: openMapper, onClose: closeMapper } = useDisclosure();
-  // Second step: contributor / attribution / license columns for each species field
-  const [fieldDetails, setFieldDetails] = useState<FieldDetailsMapping>({});
-  const { open: isDetailsOpen, onOpen: openDetails, onClose: closeDetails } = useDisclosure();
+  // Contributor / attribution / license / references columns picked by hand, by content column
+  const [pickedDetails, setPickedDetails] = useState<FieldDetailsMapping>({});
+
+  // Optional sheet of the same file that describes the media, and its column mapping
+  const [otherSheets, setOtherSheets] = useState<WorkbookSheet[]>([]);
+  const [mediaSheetName, setMediaSheetName] = useState("");
+  const [mediaMapping, setMediaMapping] = useState<MediaMapping>({});
+  // Media sheet files that no species row lists: not uploaded
+  const [unmatchedMedia, setUnmatchedMedia] = useState<string[]>([]);
+
+  const pickMediaSheet = (name: string) => {
+    setMediaSheetName(name);
+    setMediaMapping(guessMediaMapping(otherSheets.find((s) => s.name === name)?.columns ?? []));
+  };
 
   const [currentStep, setCurrentStep] = useState(1);
   const [isPreviewing, setIsPreviewing] = useState(false);
@@ -483,16 +513,11 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
         await workbook.xlsx.load(await targetFile.arrayBuffer());
         const sheet = workbook.worksheets[0];
 
-        const headers: string[] = [];
+        const columns = sheetColumnsOf(sheet);
         const autoMapping: [number, string][] = [];
         const allFieldOptions = manyOptions.flatMap(([, opts]) => opts);
 
-        sheet.getRow(1).eachCell((cell, colNumber) => {
-          const header = cellText(cell);
-          if (!header) return;
-          const index = colNumber - 1;
-          headers.push(`${header}|${index}`);
-
+        columns.forEach(({ index, header }) => {
           // Pre-select columns whose header matches a fixed option or a field name
           const fixed =
             OPTIONS.find((o) => o.toLowerCase() === header.toLowerCase()) ||
@@ -507,8 +532,21 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
         });
 
         setWorksheet(sheet);
-        setHeadersMapping(headers);
+        setSheetColumns(columns);
         setColumnMapping(autoMapping);
+        setPickedDetails({});
+
+        // Pre-select the first other sheet that has file names
+        const others = workbook.worksheets
+          .slice(1)
+          .map((s) => ({ name: s.name, worksheet: s, columns: sheetColumnsOf(s) }))
+          .filter((s) => s.columns.length > 0);
+        const mediaSheet = others.find(
+          (s) => missingMediaColumns(guessMediaMapping(s.columns)).length === 0
+        );
+        setOtherSheets(others);
+        setMediaSheetName(mediaSheet?.name ?? "");
+        setMediaMapping(mediaSheet ? guessMediaMapping(mediaSheet.columns) : {});
         openMapper();
       } catch (error) {
         console.error(error);
@@ -518,72 +556,71 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
     [manyOptions, openMapper, t]
   );
 
-  // Species fields picked in the column mapping, in sheet order
-  const mappedFields = useMemo(
-    () =>
-      columnMapping
-        .filter(([, v]) => v.split("|")[0] === FIELD_PREFIX)
-        .sort(([a], [b]) => a - b)
-        .map(([index, v]) => ({
-          index,
-          fieldId: parseInt(v.split("|")[2], 10),
-          label: v.split("|")[1]
-        })),
-    [columnMapping]
-  );
+  // Species fields picked in the column mapping, in sheet order. Several columns can be
+  // mapped to one field: it is listed once, with all of them.
+  const mappedFields = useMemo(() => {
+    const byField = new Map<number, MappedField>();
+    columnMapping
+      .filter(([, v]) => v.split("|")[0] === FIELD_PREFIX)
+      .sort(([a], [b]) => a - b)
+      .forEach(([index, v]) => {
+        const fieldId = parseInt(v.split("|")[2], 10);
+        const field = byField.get(fieldId);
+        if (field) field.indexes.push(index);
+        else byField.set(fieldId, { indexes: [index], fieldId, label: v.split("|")[1] });
+      });
+    return Array.from(byField.values());
+  }, [columnMapping]);
 
   // Sheet columns not used in the column mapping: the ones that can hold
   // a field's contributor, attribution or license
   const detailColumns = useMemo(
-    () =>
-      headersMapping
-        .map((h) => ({ header: h.split("|")[0], index: parseInt(h.split("|")[1], 10) }))
-        .filter(({ index }) => !columnMapping.some(([i, v]) => i === index && v)),
-    [headersMapping, columnMapping]
+    () => sheetColumns.filter(({ index }) => !columnMapping.some(([i]) => i === index)),
+    [sheetColumns, columnMapping]
   );
 
-  // Step 1 → 2: check the column mapping, then ask for each field's contributor,
-  // attribution and license columns
-  const columnMappingSubmit = () => {
-    if (!worksheet) return;
-    const missing = REQUIRED.filter((col) => !columnMapping.some(([, v]) => v === col));
-    if (missing.length) {
-      notification(`Please map ${missing.join(", ")}`);
-      return;
-    }
-    // Keep earlier picks; guess the rest from the headers
-    const guessed = guessFieldDetails(mappedFields, detailColumns);
-    setFieldDetails((prev) => {
-      const next: FieldDetailsMapping = {};
-      mappedFields.forEach(({ fieldId }) => {
-        const valid = (i?: number) =>
-          i !== undefined && detailColumns.some((c) => c.index === i) ? i : undefined;
-        next[fieldId] = {
-          contributor: valid(prev[fieldId]?.contributor) ?? guessed[fieldId]?.contributor,
-          attribution: valid(prev[fieldId]?.attribution) ?? guessed[fieldId]?.attribution,
-          license: valid(prev[fieldId]?.license) ?? guessed[fieldId]?.license,
-          references: valid(prev[fieldId]?.references) ?? guessed[fieldId]?.references
-        };
-      });
-      return next;
-    });
-    closeMapper();
-    openDetails();
-  };
+  const fieldDetails = useMemo(
+    () => resolveFieldDetails(mappedFields, detailColumns, sheetColumns, pickedDetails),
+    [mappedFields, detailColumns, sheetColumns, pickedDetails]
+  );
 
-  // Step 2 → preview: read the sheet and send it to the backend to check
-  const fieldDetailsSubmit = async () => {
+  // Mapping → preview: read the sheet and send it to the backend to check. The mapper only
+  // lets a complete mapping through.
+  const mappingSubmit = async () => {
     if (!worksheet) return;
-    const missingDetails = missingFieldDetails(mappedFields, fieldDetails);
-    if (missingDetails.length) {
-      notification(`Please pick ${missingDetails.join("; ")}`);
-      return;
-    }
 
     const colOf = (option: string) => columnMapping.find(([, v]) => v === option)?.[0];
 
     const read = (row: ExcelJS.Row, index?: number) =>
       index === undefined ? "" : cellText(row.getCell(index + 1));
+
+    // Media sheet: caption, license and contributor by file name (its first row counts)
+    const mediaSheet = otherSheets.find((s) => s.name === mediaSheetName);
+    const mediaDetails = new Map<string, MediaSheetRow & { name: string }>();
+    if (mediaSheet) {
+      readMediaSheet(mediaSheet.worksheet, mediaMapping).forEach((media) =>
+        splitMediaNames(media.fileName).forEach((name) => {
+          const key = baseName(name);
+          if (!mediaDetails.has(key)) mediaDetails.set(key, { ...media, name });
+        })
+      );
+    }
+
+    // Each file name matched to My Uploads; the preview reports names it can't use
+    const mediaOf = (cell: string) =>
+      splitMediaNames(cell).map((name) => {
+        const { caption, license, contributor } = mediaDetails.get(baseName(name)) ?? {};
+        const details = { name, caption, license, contributor };
+        const asset = assetsByName.get(baseName(name));
+        if (!asset) return { ...details, path: null, type: null };
+        const uploaded = asset.status === AssetStatus.Uploaded;
+        return {
+          ...details,
+          path: uploaded ? asset.path : null,
+          type: asset.type,
+          uploading: !uploaded
+        };
+      });
 
     // Raw cell text per row; the backend parses, resolves and validates it
     const rawRows: any[] = [];
@@ -601,32 +638,27 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
         language: read(row, colOf("Language")),
         // Row references: for every species field in the row
         references: read(row, colOf("References")),
-        // Media: each name matched to My Uploads; the preview reports names it can't use
-        media: splitMediaNames(read(row, colOf("Media"))).map((name) => {
-          const asset = assetsByName.get(baseName(name));
-          if (!asset) return { name, path: null, type: null };
-          const uploaded = asset.status === AssetStatus.Uploaded;
-          return {
-            name,
-            path: uploaded ? asset.path : null,
-            type: asset.type,
-            uploading: !uploaded
-          };
-        }),
-        mediaLicense: read(row, colOf("MediaLicense")) || String(SITE_CONFIG.LICENSE.DEFAULT),
+        media: mediaOf(read(row, colOf("Media"))),
+        mediaLicense: read(row, colOf("MediaLicense")),
         mediaContributor: read(row, colOf("MediaContributor")) || user?.name || "",
         // Each field carries its own contributor (emails), attribution and license
         fields: mappedFields
-          .map(({ index, fieldId }) => ({
+          .map(({ indexes, fieldId }) => ({
             fieldId,
             // Shown back in the preview and used in the page's activity
             label: fieldPaths.get(fieldId),
-            value: read(row, index),
-            contributor: read(row, fieldDetails[fieldId]?.contributor),
-            attribution: read(row, fieldDetails[fieldId]?.attribution),
-            license: read(row, fieldDetails[fieldId]?.license),
-            // Field references: only for this field, on top of the row references
-            references: read(row, fieldDetails[fieldId]?.references)
+            // Content with its contributor, attribution, license and field references (saved
+            // with this field only, on top of the row references)
+            ...combineCells(
+              indexes.map((index) => ({
+                header: sheetColumns.find((c) => c.index === index)?.header ?? "",
+                value: read(row, index),
+                contributor: read(row, fieldDetails[index]?.contributor),
+                attribution: read(row, fieldDetails[index]?.attribution),
+                license: read(row, fieldDetails[index]?.license),
+                references: read(row, fieldDetails[index]?.references)
+              }))
+            )
           }))
           .filter((f) => f.value)
       };
@@ -659,16 +691,24 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
       return;
     }
 
-    closeDetails();
+    closeMapper();
     setIsPreviewing(true);
     setCurrentStep(2);
     setStartedUpload(null);
     setRows([]);
+    const listed = new Set(rawRows.flatMap((r) => r.media.map((m) => baseName(m.name))));
+    setUnmatchedMedia(
+      [...mediaDetails]
+        .filter(([key]) => !listed.has(key))
+        .map(([, m]) => `${mediaSheetName}, row ${m.rowNumber}: ${m.name}`)
+    );
 
     const previewed: PreviewRow[] = [];
     for (let i = 0; i < rawRows.length; i += PREVIEW_CHUNK) {
       const { success, data, message } = await axPreviewSpeciesBatch({
-        rows: rawRows.slice(i, i + PREVIEW_CHUNK)
+        rows: rawRows.slice(i, i + PREVIEW_CHUNK),
+        // Used, with a warning, for a field or media license that is blank or isn't found
+        defaultLicenseId: SITE_CONFIG.LICENSE.DEFAULT
       });
       if (!success) {
         notification(`Couldn't check the sheet${message ? `: ${message}` : ""}`);
@@ -774,9 +814,12 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
       rows: toSave.length,
       at: new Date(),
       datatableId: data?.dataTableId ?? null,
-      skipped: errorRows.map(
-        (r) => `Row ${r.rowNumber} ${r.scientificName || ""}: ${r.errors.join(", ")}`
-      )
+      skipped: [
+        ...errorRows.map(
+          (r) => `Row ${r.rowNumber} ${r.scientificName || ""}: ${r.errors.join(", ")}`
+        ),
+        ...unmatchedMedia.map((m) => `${m}: not listed in the species sheet`)
+      ]
     });
     setIsSubmitting(false);
     setCurrentStep(1);
@@ -791,7 +834,7 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
           {},
           {
             default:
-              "Upload an Excel file with one species per row. Map the columns to ScientificName, TaxonConceptId, Language and the species fields you want to fill. SpeciesId is optional. References are optional; the ones mapped here are common references, added to the species page itself. Each species field has its own Contributor, Attribution and License columns, plus optional References for that field only, which you pick in the next step, so different fields can credit different people and use different licenses. Language applies to every species field in the row. Species fields are added with status UNDER_CREATION. Each row fills the species page given by its SpeciesId. If SpeciesId is blank, the taxon's species page is filled, or a new species page is created for the taxon when you upload. Leave ScientificName, SpeciesId and TaxonConceptId blank to use the row above (for example, the same species in another language). To add images, videos or audio to the species gallery, upload them in the Media uploader tab (a .zip works too) and list their file names in a Media column; MediaLicense and MediaContributor are optional and default to the site license and you."
+              "Upload an Excel file with one species per row. Map the columns to ScientificName, TaxonConceptId, Language and the species fields you want to fill. SpeciesId is optional. References are optional; the ones mapped here are common references, added to the species page itself. Each species field has its own Contributor, Attribution and License columns, plus optional References for that field only, which you pick under the field in the column mapping, so different fields can credit different people and use different licenses. Language applies to every species field in the row. Species fields are added with status UNDER_CREATION. Each row fills the species page given by its SpeciesId. If SpeciesId is blank, the taxon's species page is filled, or a new species page is created for the taxon when you upload. Leave ScientificName, SpeciesId and TaxonConceptId blank to use the row above (for example, the same species in another language). To add images, videos or audio to the species gallery, upload them in the Media uploader tab (a .zip works too) and list their file names in a Media column; MediaLicense and MediaContributor are optional and default to the site license and you."
           }
         )}
       </Alert>
@@ -811,9 +854,7 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
           )}
           {startedUpload.skipped.length > 0 && (
             <Box mt={2} maxH="200px" overflow="auto">
-              <Text fontWeight="semibold">
-                Not uploaded, because they have errors ({startedUpload.skipped.length}):
-              </Text>
+              <Text fontWeight="semibold">Not uploaded ({startedUpload.skipped.length}):</Text>
               {startedUpload.skipped.map((row, index) => (
                 <Text key={index} fontSize="sm">
                   - {row}
@@ -892,42 +933,48 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
         </Tabs.Root>
       )}
 
-      <ColumnMapper
-        options={OPTIONS}
-        manyOptions={manyOptions}
-        groupLabel={(category) => `Species fields (${category})`}
+      <SpeciesColumnMapper
         isOpen={isMapperOpen}
         onClose={closeMapper}
+        onSubmit={mappingSubmit}
         description={t(
           "species:batch_upload.column_mapping_description",
           {},
           {
             default:
-              'Match each column in your sheet to a species page value. ScientificName, TaxonConceptId and Language are required, plus at least one species field. SpeciesId is optional: leave it blank to use the taxon’s species page, or create one if it has none. Map References here for common references, added to the species page itself. Leave the contributor, attribution and license columns (and any references for one field only) unmapped: you will pick them for each species field in the next step. References take one per line as "Title | URL". Map Media to the column of file names from the Media uploader tab; MediaLicense and MediaContributor apply to every file of the row.'
+              'Match each column in your sheet to a species page value. ScientificName, TaxonConceptId and Language are required, plus at least one species field or Media. SpeciesId is optional: leave it blank to use the taxon’s species page, or create one if it has none. Under each species field, pick the columns with its contributor, attribution and license; fields can share columns or use different ones. Several columns can go to the same species field: they are combined, each under its column heading, with the first attribution and license given and every contributor and reference once. References under a field are saved with that field only. A column mapped to References holds common references, added to the species page itself. References take one per line as "Title | URL". Map Media to the column of file names from the Media uploader tab; MediaLicense and MediaContributor apply to every file of the row. If your Excel file has a separate sheet for media, choose it at the end to give each file its own caption, license and contributor.'
           }
         )}
-        headers={headersMapping}
+        columns={sheetColumns}
+        options={OPTIONS}
+        requiredOptions={REQUIRED}
+        fieldOptions={manyOptions}
         columnMapping={columnMapping}
         setColumnMapping={setColumnMapping}
-        onSubmit={columnMappingSubmit}
-        optionDisabled={
-          !columnMapping.some(([, v]) => v.split("|")[0] === FIELD_PREFIX || v === "Media")
-        }
-      />
-
-      <FieldDetailsMapper
-        isOpen={isDetailsOpen}
-        onClose={closeDetails}
-        onBack={() => {
-          closeDetails();
-          openMapper();
-        }}
-        onSubmit={fieldDetailsSubmit}
         fields={mappedFields}
-        columns={detailColumns}
-        mapping={fieldDetails}
-        setMapping={setFieldDetails}
-      />
+        detailColumns={detailColumns}
+        fieldDetails={fieldDetails}
+        setPickedDetails={setPickedDetails}
+        extraMissing={
+          mediaSheetName
+            ? [
+                ...missingMediaColumns(mediaMapping).map((m) => `${mediaSheetName}: ${m}`),
+                // The species sheet says which species each file belongs to
+                ...(columnMapping.some(([, v]) => v === "Media") ? [] : ["Media"])
+              ]
+            : []
+        }
+      >
+        {otherSheets.length > 0 && (
+          <MediaSheetMapper
+            sheets={otherSheets}
+            sheetName={mediaSheetName}
+            onSheetChange={pickMediaSheet}
+            mapping={mediaMapping}
+            setMapping={setMediaMapping}
+          />
+        )}
+      </SpeciesColumnMapper>
 
       {currentStep !== 1 && isPreviewing && (
         <Flex direction="column" align="center" justify="center" minH="40vh" gap={4}>
@@ -944,6 +991,22 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
             onEnabledChange={setSaveAsDatatable}
             form={datatableForm}
           />
+
+          {unmatchedMedia.length > 0 && (
+            <Alert status="warning" borderRadius="md" mb={4} alignItems="top">
+              <Text>
+                {unmatchedMedia.length} files of the media sheet won&apos;t be uploaded, because no
+                Media cell in the species sheet lists them:
+              </Text>
+              <Box maxH="150px" overflow="auto">
+                {unmatchedMedia.map((m) => (
+                  <Text key={m} fontSize="sm">
+                    - {m}
+                  </Text>
+                ))}
+              </Box>
+            </Alert>
+          )}
 
           <table style={{ borderWidth: "2px", width: "100%" }}>
             <tbody>
@@ -1036,11 +1099,11 @@ function SpeciesBatchUploadForm({ fieldsMeta }) {
               onCheckedChange={(e) => setTermsAccepted(!!e.checked)}
               colorPalette="blue"
             >
-              {"By submitting this form, you confirm that the data you are uploading is your own work, or you have permission from the copyright holder to share it under the Creative Commons Attribution (CC-BY) license."}
+              {
+                "By submitting this form, you confirm that the data you are uploading is your own work, or you have permission from the copyright holder to share it under the Creative Commons Attribution (CC-BY) license."
+              }
             </Checkbox>
-            {!termsAccepted && (
-              <Text color="red.500">{"* Terms need to be accepted"}</Text>
-            )}
+            {!termsAccepted && <Text color="red.500">{"* Terms need to be accepted"}</Text>}
           </Box>
 
           <Flex justifyContent="flex-end" alignItems="center" mt={4} gap={2}>

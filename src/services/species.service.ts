@@ -426,7 +426,8 @@ export const axGetSpeciesByDatatableId = async (datatableId, offset = 0, limit =
 /**
  * Validates mapped species batch upload rows without saving anything.
  * payload: { rows: [{ rowNumber, scientificName, speciesId, contributor,
- * attribution, license, language, status, references, fields: [{ fieldId, value }] }] }
+ * attribution, license, language, status, references, fields: [{ fieldId, value }] }],
+ * defaultLicenseId }. A license that isn't found gets the default one, with a warning.
  */
 export const axPreviewSpeciesBatch = async (payload) => {
   try {
