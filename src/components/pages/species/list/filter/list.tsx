@@ -11,8 +11,10 @@ import {
 
 import AttributeFilter from "./attribute";
 import CommonNameFilter from "./commonName";
+import DatatableFilter from "./datatable";
 import MediaType from "./media";
 import UserFilter from "./name-of-user";
+import PositionFilter from "./position";
 import RankFilter from "./rank";
 import ReferenceFilter from "./reference";
 import ScientificNameFilter from "./scientificName";
@@ -53,6 +55,7 @@ export default function FiltersList() {
       <ScientificNameFilter />
       <CommonNameFilter />
       <RankFilter />
+      <PositionFilter />
 
       <AccordionItem value="species_field">
         <AccordionItemTrigger pr={4}>
@@ -91,6 +94,7 @@ export default function FiltersList() {
 
       <ReferenceFilter />
       <MediaType />
+      <DatatableFilter />
 
       <AccordionItem value="time">
         <AccordionItemTrigger pr={4}>

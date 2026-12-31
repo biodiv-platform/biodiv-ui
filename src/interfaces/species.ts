@@ -209,6 +209,7 @@ export interface ShowSpeciesPage {
   };
   documentMetaList?: DocumentMeta[];
   referencesListing?: Reference[];
+  dataTables?: { id: number; title: string }[];
 }
 export interface Species {
   id?: number; // int64

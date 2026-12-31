@@ -20,6 +20,8 @@ export interface FilterCheckboxesProps {
   skipOptionsTranslation?: boolean;
   showStat?: boolean;
   showSearch?: boolean;
+  /** Option that can't be combined with the others: picking it clears them, and vice versa */
+  exclusiveValue?: string;
 }
 
 export default function FilterCheckboxes({
@@ -29,14 +31,23 @@ export default function FilterCheckboxes({
   options,
   showStat = true,
   skipOptionsTranslation,
-  showSearch
+  showSearch,
+  exclusiveValue
 }: FilterCheckboxesProps) {
   const { filter, addFilter, removeFilter } = useSpeciesList();
-  const defaultValue = filter?.[filterKey] ? filter?.[filterKey]?.split(",") : [];
+  const selected: string[] = filter?.f?.[filterKey]
+    ? filter.f[filterKey].toString().split(",")
+    : [];
   const { t } = useTranslation();
   const [filteredOptions, setFilteredOptions] = useState(options);
 
-  const handleOnChange = (v) => {
+  const handleOnChange = (values) => {
+    let v = values;
+    if (exclusiveValue && v.length > 1 && v.includes(exclusiveValue)) {
+      v = selected.includes(exclusiveValue)
+        ? v.filter((o) => o !== exclusiveValue)
+        : [exclusiveValue];
+    }
     if (v.length > 0) {
       addFilter(filterKey, v.toString());
     } else {
@@ -56,11 +67,7 @@ export default function FilterCheckboxes({
           <Input type="text" placeholder={t("common:search")} onChange={handleOnSearch} />
         </InputGroup>
       )}
-      <CheckboxGroup
-        defaultValue={defaultValue}
-        onValueChange={handleOnChange}
-        colorPalette={"blue"}
-      >
+      <CheckboxGroup value={selected} onValueChange={handleOnChange} colorPalette={"blue"}>
         <Stack>
           {filteredOptions.map(({ label, value, valueIcon }) => (
             <Checkbox mr={4} key={label} value={value} alignItems="baseline">

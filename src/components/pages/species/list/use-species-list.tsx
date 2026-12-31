@@ -5,6 +5,7 @@ import { UserGroup } from "@interfaces/userGroup";
 import { axGetSpeciesList } from "@services/species.service";
 import { getAuthorizedUserGroupById } from "@services/usergroup.service";
 import { isBrowser } from "@static/constants";
+import { SPECIES_NO_MEDIA, SPECIES_WITH_MEDIA } from "@static/species";
 import { stringify } from "@utils/query-string";
 import { getSpeciesFieldHeaders } from "@utils/species";
 import NProgress from "nprogress";
@@ -32,6 +33,9 @@ interface SpeciesContextProps {
   nextPage?;
   setFilter?;
   resetFilter?;
+  /** False when only species with media are listed */
+  allMedia?: boolean;
+  addMediaToggle?;
   //bulkUgMapping states
   hasUgAccess?: boolean;
   authorizedUserGroupList?: UserGroup[];
@@ -195,6 +199,7 @@ export const SpeciesListProvider = (props: SpeciesContextProps) => {
 
   const removeFilter = (key) => {
     setFilter((_draft) => {
+      _draft.f.offset = 0;
       delete _draft.f[key];
     });
   };
@@ -203,6 +208,18 @@ export const SpeciesListProvider = (props: SpeciesContextProps) => {
     setFilter((_draft) => {
       _draft.f = { offset: 0 };
     });
+  };
+
+  // Follows the media filter, so the toggle and the filter's checkboxes always agree
+  const mediaFilter = filter.f?.mediaFilter;
+  const allMedia = !mediaFilter || mediaFilter.split(",").includes(SPECIES_NO_MEDIA);
+
+  const addMediaToggle = (e) => {
+    if (e.target.checked) {
+      removeFilter("mediaFilter");
+    } else {
+      addFilter("mediaFilter", SPECIES_WITH_MEDIA);
+    }
   };
 
   return (
@@ -220,6 +237,8 @@ export const SpeciesListProvider = (props: SpeciesContextProps) => {
         nextPage,
         setFilter,
         resetFilter,
+        allMedia,
+        addMediaToggle,
 
         selectAll,
         setSelectAll,

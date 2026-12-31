@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Link, Stack, Tabs, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, HStack, Link, Stack, Tabs, Text } from "@chakra-ui/react";
 import GridIcon from "@icons/grid";
 import ListIcon from "@icons/list";
 import { sortByOptions } from "@static/species";
@@ -7,6 +7,7 @@ import useTranslation from "next-translate/useTranslation";
 import { LuExternalLink } from "react-icons/lu";
 
 import { NativeSelectField, NativeSelectRoot } from "@/components/ui/native-select";
+import { Switch } from "@/components/ui/switch";
 import useGlobalState from "@/hooks/use-global-state";
 import DownloadIcon from "@/icons/download";
 import { Role } from "@/interfaces/custom";
@@ -33,7 +34,7 @@ export default function ListHeader() {
   const { user } = useGlobalState();
   const isAdmin = hasAccess([Role.Admin]);
 
-  const { speciesData, filter, setFilter } = useSpeciesList();
+  const { speciesData, filter, setFilter, allMedia, addMediaToggle } = useSpeciesList();
   const { t } = useTranslation();
 
   const handleOnSort = (e) => {
@@ -111,9 +112,6 @@ export default function ListHeader() {
         </Tabs.Root>
 
         <Stack direction={"row"} alignItems="baseline" gap={4} mb={4}>
-          <Text color="gray.600" mb={4}>
-            {format(speciesData?.n || 0)} {t("species:list.title")}
-          </Text>
           <Box>
             <NativeSelectRoot
               maxW="10rem"
@@ -136,6 +134,38 @@ export default function ListHeader() {
             </Button>
           )}
         </Stack>
+      </Flex>
+
+      <Flex mb={4} justifyContent="space-between" minH="32px" alignItems="center">
+        <HStack gap={4}>
+          <HStack gap={1}>
+            <Text color="gray.600">
+              {format(speciesData?.n || 0)} {t("species:list.title")}
+            </Text>
+            <Text
+              color={allMedia ? "gray.600" : "gray.900"}
+              fontWeight={allMedia ? "normal" : "semibold"}
+            >
+              {t("observation:media_toggle.with_media")}
+            </Text>
+          </HStack>
+          <Switch
+            checked={allMedia}
+            id="media-toggle"
+            aria-label={t("observation:media_toggle.with_media") || "Media toggle"}
+            onChange={addMediaToggle}
+            colorPalette="blue"
+            border="1px solid"
+            borderColor="gray.500"
+            borderRadius="50px"
+          />
+          <Text
+            color={allMedia ? "gray.900" : "gray.600"}
+            fontWeight={allMedia ? "semibold" : "normal"}
+          >
+            {t("observation:media_toggle.all")}
+          </Text>
+        </HStack>
       </Flex>
     </>
   );

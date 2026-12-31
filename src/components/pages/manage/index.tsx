@@ -75,6 +75,7 @@ function AdminComponent() {
       title: t("header:menu_secondary.species.title"),
       items: [
         { href: "/manage/species-fields", label: t("admin:links.species_fields") },
+        { href: "/species/batch-upload", label: t("admin:links.species_batch_upload") },
         { href: "/species/create", label: t("admin:links.add_species_page") }
       ]
     },
